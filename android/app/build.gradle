@@ -11,6 +11,16 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // Release signing configuration
 def releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: "opringo-release.jks"
 
+def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+
+def hasReleaseSigning =
+        releaseStorePassword &&
+        releaseKeyAlias &&
+        releaseKeyPassword &&
+        file(releaseKeystorePath).exists()
+
 android {
     namespace = "com.nayastudios.opringo"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -24,23 +34,27 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         aaptOptions {
-            // Files and directories to omit from packaged assets
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
 
     signingConfigs {
-        release {
-            storeFile file(releaseKeystorePath)
-            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+
             minifyEnabled false
 
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
