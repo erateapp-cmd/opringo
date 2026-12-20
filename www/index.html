@@ -1464,85 +1464,105 @@ html,body{min-height:100%;background:#130b12}
     // CONVERSATIONS
     // =========================================================
 
-    function renderConversations(conversations) {
-        const containers = [
-            $('conversationList'),
-            $('homeConversations')
-        ];
+    
+function renderConversations(conversations) {
+    const containers = [
+        $('conversationList'),
+        $('homeConversations')
+    ];
 
-        containers.forEach(container => {
-            if (!container) return;
+    const myId = String(
+        currentUser?.id ??
+        currentUser?.user_id ??
+        getStoredUserId() ??
+        ''
+    );
 
-            if (!conversations.length) {
-                container.innerHTML = `
-                    <p class="text-muted text-sm">No conversations yet.</p>
-                `;
-                return;
-            }
+    containers.forEach(container => {
+        if (!container) return;
 
-            container.innerHTML = conversations.map(item => {
-                const user = item.user || item.other_user || item;
-
-                const message = item.last_message ||
-                    item.message ||
-                    'Start a conversation';
-
-                const messageText = typeof message === 'object'
-                    ? message.message || ''
-                    : message;
-
-                return `
-                    <button type="button" class="glass rounded-2xl p-4 flex items-center gap-3 text-left w-full"
-                        data-chat-id="${escapeHTML(user.id ?? user.user_id ?? '')}"
-                        data-chat-name="${escapeHTML(displayName(user))}"
-                        data-chat-avatar="${escapeHTML(imageUrl(user))}">
-                        <div class="avatar w-12 h-12 overflow-hidden shrink-0">
-                            ${avatarHTML(user)}
-                        </div>
-
-                        <div class="min-w-0">
-                            <h3 class="font-bold truncate">
-                                ${escapeHTML(displayName(user))}
-                            </h3>
-
-                            <p class="text-muted text-sm truncate">
-                                ${escapeHTML(messageText)}
-                            </p>
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        });
-    }
-
-    async function loadConversations() {
-        try {
-            const data = await request(API.conversations);
-
-            const conversations = getArray(data, [
-                'conversations',
-                'chats'
-            ]);
-
-            renderConversations(conversations);
-
-        } catch (error) {
-            console.error('Conversations:', error);
-
-            const message = `
-                <p class="text-muted">${escapeHTML(error.message)}</p>
+        if (!conversations.length) {
+            container.innerHTML = `
+                <p class="text-muted text-sm">No conversations yet.</p>
             `;
+            return;
+        }
 
-            if ($('conversationList')) {
-                $('conversationList').innerHTML = message;
-            }
+        container.innerHTML = conversations.map(item => {
+            const chatHead = item.chat_head || {};
 
-            if ($('homeConversations')) {
-                $('homeConversations').innerHTML = message;
-            }
+            const senderId = String(item.user_id);
+            const receiverId = String(item.chatee_id);
+
+            // Show the other participant.
+            const user = myId === senderId
+                ? (chatHead.receiver || {})
+                : myId === receiverId
+                    ? (chatHead.sender || {})
+                    : {};
+
+            const otherId = myId === senderId
+                ? receiverId
+                : senderId;
+
+            const message = chatHead.message || 'Start a conversation';
+
+            return `
+                <button type="button"
+                    class="glass rounded-2xl p-4 flex items-center gap-3 text-left w-full"
+                    data-chat-id="${escapeHTML(otherId)}"
+                    data-chat-name="${escapeHTML(user.name || 'Unknown user')}"
+                    data-chat-avatar="${escapeHTML(user.img_sm || '')}">
+
+                    <div class="avatar w-12 h-12 overflow-hidden shrink-0">
+                        ${
+                            user.img_sm
+                                ? `<img src="${escapeHTML(user.img_sm)}" class="w-full h-full object-cover" alt="">`
+                                : avatarHTML(user)
+                        }
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 class="font-bold truncate">
+                            ${escapeHTML(user.name || 'Unknown user')}
+                        </h3>
+
+                        <p class="text-muted text-sm truncate">
+                            ${escapeHTML(message)}
+                        </p>
+                    </div>
+                </button>
+            `;
+        }).join('');
+    });
+}
+    async function loadConversations() {
+    try {
+        const data = await request(API.conversations);
+        console.log('Conversations data:', data);
+        const conversations =
+            data?.conversations?.data ||
+            data?.conversations ||
+            [];
+
+        renderConversations(conversations);
+
+    } catch (error) {
+        console.error('Conversations:', error);
+
+        const message = `
+            <p class="text-muted">${escapeHTML(error.message)}</p>
+        `;
+
+        if ($('conversationList')) {
+            $('conversationList').innerHTML = message;
+        }
+
+        if ($('homeConversations')) {
+            $('homeConversations').innerHTML = message;
         }
     }
-
+}
     // =========================================================
     // WALLET
     // =========================================================
@@ -2180,8 +2200,17 @@ html,body{min-height:100%;background:#130b12}
         try{const access=await request(API.chatAccess,{method:'POST',body:{receiver_id:id,user_id:currentUser?.id}});const v=normalizePayload(access);if(v.allowed===false||v.can_chat===false||v.access===false)activeChatPrivate=true;}catch{activeChatPrivate=true}
         updateTrialCounter();
         try{
-            const data=await request(API.messages,{method:'POST',body:{'user-web':true,receiver_id:id}});
-            const messages=getArray(data,['messages','chats','results']);
+            const data = await request(API.messages, {
+                method: 'POST',
+                body: {
+                    receiver_id: id
+                }
+            });
+
+            console.log('DIRECT CHAT RESPONSE:', data);
+
+            const messages = getArray(data, ['messages', 'chats', 'results']);
+
             $('chatMessages').innerHTML=messages.length?messages.map(m=>`<div class="rounded-xl p-3 ${String(m.sender_id??m.user_id)===String(currentUser?.id)?'bg-pink/20 ml-8':'bg-panel2 mr-8'}"><p class="text-sm whitespace-pre-wrap">${escapeHTML(m.message||m.content||'')}</p><p class="text-[10px] text-muted mt-1">${escapeHTML(m.created_at||'')}</p></div>`).join(''):'<p class="text-muted text-sm text-center py-8">Say hello and start the conversation.</p>';
         }catch(e){$('chatMessages').innerHTML=`<p class="text-muted text-sm">${escapeHTML(e.message)}</p>`}
         $('directMessageForm').addEventListener('submit',sendDirectMessage);
