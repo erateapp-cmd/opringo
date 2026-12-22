@@ -1,0 +1,2527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#130b12"><meta name="csrf-token" content=""><title>Opringo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{ink:'#130b12',panel:'#20131e',panel2:'#2a1927',pink:'#ed4f9b',pink2:'#ff83bd',muted:'#ad9baa'}}}}</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-ink text-white">
+<!-- Keep the application and authentication form hidden until the Laravel session check finishes. -->
+<div id="startupScreen" class="startup-screen" role="status" aria-live="polite" aria-label="Loading Opringo">
+  <div class="startup-brand">
+    <div class="brand-mark startup-mark bg-white"><img src="img/logo.png" class="w-12 h-12" alt=""></div>
+    <div class="startup-wordmark">opringo<span>.</span></div>
+    <div class="startup-spinner" aria-hidden="true"></div>
+  </div>
+</div>
+<div id="authScreen" class="hidden" class="min-h-screen flex items-center justify-center p-5">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-9"><div class="brand-mark mx-auto mb-4 bg-white"><img src="img/logo.png" class="w-12 h-12" alt=""></div><h1 class="text-3xl font-black tracking-tight">opringo<span class="text-pink">.</span></h1><p class="text-muted mt-2">Meet people. Share moments. Feel connected.</p></div>
+    <div class="glass rounded-3xl p-6">
+      <div class="flex gap-2 mb-6"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div>
+      <form id="loginForm" class="space-y-4"><label class="field-label">Email, phone or username<input name="email" autocomplete="username" required placeholder="Your login details"></label><label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label class="flex items-center gap-2 text-sm text-muted"><input id="adultCheck" type="checkbox" class="accent-pink" required> I confirm I am 18 years or above</label><button class="primary-btn w-full">Sign in <i data-lucide="arrow-right"></i></button></form>
+      <form id="registerForm" class="space-y-3 hidden">
+        <label class="field-label">Full name<input name="name" required placeholder="Your name"></label>
+        <label class="field-label">Username<input name="username" required maxlength="30" placeholder="Choose a username"></label>
+        <label class="field-label">Email<input name="email" type="email" required placeholder="Email address"></label>
+        <label class="field-label">Phone<input name="phone" required placeholder="Phone number"></label>
+        <label class="field-label">Password<input name="password" type="password" required minlength="6" placeholder="Create password"></label>
+        <label class="field-label">Confirm password<input name="confirm_password" type="password" required minlength="6" placeholder="Confirm password"></label>
+        <label class="field-label">Referral username (optional)<input name="refer_code" placeholder="Referral username"></label>
+        <label class="flex items-center gap-2 text-sm text-muted"><input name="adult" type="checkbox" required class="accent-pink"> I confirm I am 18 years or above</label>
+        <div id="recaptchaBox" class="text-xs text-muted">Registration also requires your Google reCAPTCHA site key to be configured.</div>
+        <button type="button" id="sendOtpBtn" class="outline-btn w-full">Verify email</button>
+        <div id="otpStep" class="hidden space-y-3">
+          <label class="field-label">Email verification code<input name="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the code sent to your email"></label>
+          <button type="button" id="verifyOtpBtn" class="outline-btn w-full">Confirm email code</button>
+          <button type="submit" id="createAccountBtn" class="primary-btn w-full" disabled>Create account <i data-lucide="user-plus"></i></button>
+        </div>
+      </form>
+      <p id="authMessage" class="text-sm mt-4 text-center text-pink2"></p>
+    </div><p class="text-xs text-center text-muted mt-5">By continuing, you agree to our community guidelines.</p>
+  </div>
+</div>
+<div id="appShell" class="hidden min-h-screen pb-24">
+  <header class="topbar"><div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between"><div class="flex items-center gap-3">
+    <div class="brand-mark small bg-white">
+    <img src="img/logo.png" class="w-12" alt="">
+  </div><span class="font-black text-xl">opringo<span class="text-pink">.</span></span></div><div class="flex items-center gap-3"><button class="icon-btn" data-page="notifications" aria-label="Notifications"><i data-lucide="bell"></i></button><button class="avatar" id="topAvatar">U</button></div></div></header>
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+    <section id="page-home" class="page-view"><div class="flex items-end justify-between mb-5"><div><p class="text-muted text-sm">Your community</p><h2 class="text-2xl font-extrabold">Good to see you, <span id="helloName" class="text-pink2">friend</span></h2></div><button class="soft-btn" data-page="discover"><i data-lucide="compass"></i> Explore</button></div><div class="hero-card mb-6"><div class="relative z-10"><span class="eyebrow">YOUR SPACE</span><h3 class="text-2xl font-black mt-2">Make a connection<br>that matters.</h3><p class="text-sm text-white/70 mt-2">Discover people and conversations around you.</p><button class="primary-btn mt-4" data-page="discover">Find people <i data-lucide="arrow-up-right"></i></button></div></div><div class="section-head"><h3>People you may like</h3><button data-page="discover" class="text-pink2 text-sm">See all</button></div><div id="homeMembers" class="member-grid"><div class="loading">Loading people…</div></div><div class="section-head mt-7"><h3>Recent conversations</h3><button data-page="inbox" class="text-pink2 text-sm">Open inbox</button></div><div id="homeConversations" class="stack-list"></div></section>
+    <section id="page-discover" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Find your people</p><h2 class="text-2xl font-extrabold">Discover</h2></div><div class="search-wrap mb-5"><i data-lucide="search"></i><input id="memberSearch" placeholder="Search name, username or location"><button id="searchMembers"><i data-lucide="arrow-right"></i></button></div><div id="discoverMembers" class="member-grid"><div class="loading">Loading people…</div></div></section>
+    <section id="page-stories" class="page-view hidden"><div class="flex justify-between items-center mb-5"><div><p class="text-muted text-sm">Moments from your circle</p><h2 class="text-2xl font-extrabold">Stories</h2></div><button class="primary-btn" id="storyUpload"><i data-lucide="plus"></i> Add story</button></div><input id="storyFile" type="file" accept="image/*,video/*" class="hidden"><div class="story-section-heading"><h3>Photo stories</h3><span>Recent moments</span></div><div id="imageStoryCircles" class="image-story-circles"><div class="loading">Loading photo stories…</div></div><div class="story-section-heading video-feed-heading"><h3>Video stories</h3><span>Scroll to watch</span></div><div id="storyList" class="video-story-feed"><div class="loading">Loading video stories…</div></div><button id="loadMoreVideoStories" type="button" class="outline-btn w-full mt-4 hidden">Load more videos</button></section>
+    <section id="page-inbox" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Stay in touch</p><h2 class="text-2xl font-extrabold">Messages</h2></div><div class="search-wrap mb-4"><i data-lucide="search"></i><input id="chatSearch" placeholder="Find a conversation"></div><div id="conversationList" class="stack-list"><div class="loading">Loading conversations…</div></div></section>
+    <section id="page-wallet" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">Wallet</h2></div><div class="wallet-card"><p class="text-white/70 text-sm">Available points</p><div id="walletBalance" class="text-4xl font-black mt-2">—</div><div class="flex gap-2 mt-5"><button class="primary-btn" data-open="fundPage"><i data-lucide="plus"></i> Add funds</button><button class="outline-btn" data-open="withdrawPage">Withdraw</button></div></div><div class="section-head mt-7"><h3>Recent activity</h3><button id="refreshWallet" class="text-pink2 text-sm">Refresh</button></div><div id="walletHistory" class="stack-list"></div></section>
+    <section id="page-profile" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">My profile</h2></div><div id="profileCard" class="glass rounded-3xl p-5"><div class="loading">Loading profile…</div></div><div class="grid grid-cols-2 gap-3 mt-4"><button class="action-tile" data-open="editProfilePage"><i data-lucide="user-pen"></i><span>Edit profile</span></button><button class="action-tile" data-page="wallet"><i data-lucide="wallet"></i><span>Wallet</span></button><button class="action-tile" data-page="gallery"><i data-lucide="images"></i><span>My gallery</span></button><button class="action-tile" data-page="groups"><i data-lucide="users"></i><span>Groups</span></button><button class="action-tile" data-page="vip"><i data-lucide="crown"></i><span>VIP plans</span></button><button class="action-tile" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></button><button class="action-tile danger" id="logoutBtn"><i data-lucide="log-out"></i><span>Sign out</span></button></div></section>
+    <section id="page-gallery" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>My gallery</h2></div><div class="flex justify-end mb-4"><label class="primary-btn cursor-pointer">Add photo<input id="galleryUpload" type="file" accept="image/*" class="hidden"></label></div><div id="galleryItems" class="member-grid"></div></section>
+    <section id="page-groups" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Groups</h2></div><div id="groupItems" class="stack-list"></div></section>
+    <section id="page-vip" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>VIP membership</h2></div><div id="vipItems" class="stack-list"></div></section>
+    <section id="page-notifications" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="home"><i data-lucide="arrow-left"></i></button><h2>Notifications</h2></div><p class="text-muted text-sm">Notifications are provided by your account and device settings.</p></section>
+    <section id="page-settings" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Settings</h2></div><button class="setting-row" id="changePassword"><i data-lucide="key-round"></i> Change password <i data-lucide="chevron-right"></i></button><button class="setting-row" id="togglePrivacy"><i data-lucide="lock"></i> Toggle profile privacy <i data-lucide="chevron-right"></i></button><button class="setting-row" id="deleteAccount"><i data-lucide="user-x"></i> Delete my account <i data-lucide="chevron-right"></i></button></section>
+  </main>
+  <nav class="bottom-nav"><button data-page="home" class="active"><i data-lucide="house"></i><span>Home</span></button><button data-page="discover"><i data-lucide="compass"></i><span>Discover</span></button><button data-page="stories"><i data-lucide="circle-play"></i><span>Stories</span></button><button data-page="inbox"><i data-lucide="messages-square"></i><span>Inbox</span></button><button data-page="profile"><i data-lucide="user-round"></i><span>Profile</span></button></nav>
+</div>
+<div id="pageOverlay" class="page-overlay hidden"><div class="overlay-head"><button id="closeOverlay" class="back-btn"><i data-lucide="arrow-left"></i></button><h2 id="overlayTitle">Details</h2><span></span></div><div id="overlayContent" class="overlay-content"></div></div>
+<div id="toast" class="toast"></div>
+
+
+<style>
+/* Startup screen: shown until the login/session decision is complete. */
+html,body{min-height:100%;background:#130b12}
+.startup-screen{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#130b12;opacity:1;visibility:visible;transition:opacity .25s ease,visibility .25s ease}
+.startup-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.startup-brand{display:flex;flex-direction:column;align-items:center;gap:13px}
+.startup-mark{width:66px;height:66px;font-size:34px;display:flex;align-items:center;justify-content:center}
+.startup-wordmark{font-size:30px;font-weight:900;letter-spacing:-1.5px;color:#fff}
+.startup-wordmark span{color:#ed4f9b}
+.startup-spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.18);border-top-color:#ed4f9b;border-radius:50%;animation:opring-spin .75s linear infinite;margin-top:8px}
+@keyframes opring-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.startup-screen{transition:none}.startup-spinner{animation:none}}
+/* Stories page additions */
+.story-section-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}
+.story-section-heading h3{font-size:15px;font-weight:800}
+.story-section-heading span{font-size:11px;color:#ad9baa}
+.image-story-circles{display:flex;gap:15px;overflow-x:auto;padding:3px 2px 13px;scrollbar-width:none}
+.image-story-circles::-webkit-scrollbar{display:none}
+.image-story-circle{display:flex;flex:0 0 76px;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.image-story-ring{width:68px;height:68px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#ff83bd,#ed4f9b,#8b5cf6);display:block}
+.image-story-avatar{width:100%;height:100%;border:3px solid #20131e;border-radius:50%;overflow:hidden;background:#382337;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.image-story-avatar img,.image-story-avatar>span img{width:100%;height:100%;object-fit:cover}
+.image-story-name{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#f7eaf2}
+.video-feed-heading{margin-top:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+.video-story-feed{display:flex;flex-direction:column;gap:18px}
+.video-story-card{overflow:hidden;border:1px solid rgba(255,255,255,.07);border-radius:22px}
+.video-story-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px}
+.video-story-label{display:flex;align-items:center;gap:5px;color:#ff83bd;font-size:10px;font-weight:800;letter-spacing:.08em}
+.video-story-label svg{width:15px;height:15px}
+.video-story-media{position:relative;background:#090609;max-height: min(76vh,780px);display:flex;align-items:center;justify-content:center}
+.video-story-media video{display:block;width:100%;max-height:min(76vh,780px);aspect-ratio:9/16;object-fit:contain;background:#090609}
+.video-story-caption{padding:11px 14px 0;font-size:13px;color:#f8eaf2;line-height:1.5}
+.video-story-actions{display:flex;align-items:center;gap:18px;padding:12px 14px 14px}
+.video-story-actions button{display:inline-flex;align-items:center;gap:7px;color:#d9c7d4;font-size:13px}
+.video-story-actions svg{width:19px;height:19px}
+.video-story-like.is-liked{color:#ff5c9f}
+.video-story-like.is-liked svg{fill:currentColor}
+.video-story-views{display:inline-flex;align-items:center;gap:6px;color:#ad9baa;font-size:12px}
+.video-story-views svg{width:17px;height:17px}
+.video-story-share{margin-left:auto}
+.empty-stories{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:42px 18px;border:1px dashed rgba(255,255,255,.13);border-radius:20px;color:#ad9baa}
+.empty-stories>svg{width:34px;height:34px;color:#ed4f9b;margin-bottom:12px}
+.empty-stories p{color:#fff;font-weight:700}
+.empty-stories span{font-size:12px;margin-top:5px}
+.image-story-viewer-list{display:flex;flex-direction:column;gap:16px}
+.image-story-viewer-item{position:relative;overflow:hidden;border-radius:18px;background:#090609}
+.image-story-viewer-item img{display:block;width:100%;max-height:75vh;object-fit:contain}
+.image-story-viewer-item figcaption{padding:10px 13px;font-size:13px}
+@media(min-width:768px){
+ .video-story-feed{max-width:680px;margin:0 auto}
+ .image-story-circles{max-width:100%;padding-bottom:16px}
+ .video-story-media video{max-height:760px}
+}
+
+
+.group-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(237,79,155,.12);color:#ff83bd;font-size:10px;font-weight:700}
+.group-tag svg{width:11px;height:11px}
+.group-chat-shell{display:flex;flex-direction:column;min-height:55vh}
+.group-chat-intro{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.group-chat-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(237,79,155,.13);color:#ff83bd}
+.group-chat-messages{display:flex;flex:1;flex-direction:column;gap:12px;min-height:280px;max-height:58vh;overflow-y:auto;padding:18px 2px}
+.group-chat-form{position:sticky;bottom:0;display:flex;gap:9px;padding-top:10px;background:#130b12}
+.group-chat-form input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#2a1927;color:#fff;padding:13px 14px;outline:none}
+.group-chat-form input:focus{border-color:#ed4f9b}
+.group-chat-form button{min-width:48px;display:flex;align-items:center;justify-content:center}
+.group-message-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.group-message-row.mine{align-self:flex-end;justify-content:flex-end}
+.group-message-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;overflow:hidden;background:#382337;display:flex;align-items:center;justify-content:center;color:#ff83bd;font-size:11px;font-weight:800}
+.group-message-avatar img{width:100%;height:100%;object-fit:cover}
+.group-message-bubble{padding:10px 12px;border-radius:15px 15px 15px 4px;background:#2a1927;color:#fff;min-width:75px;overflow-wrap:anywhere}
+.group-message-row.mine .group-message-bubble{border-radius:15px 15px 4px 15px;background:rgba(237,79,155,.2)}
+.group-message-author{font-size:10px;color:#ff83bd;font-weight:800;margin-bottom:4px}
+.group-message-bubble time{display:block;text-align:right;font-size:9px;color:#ad9baa;margin-top:6px}
+@media(max-width:640px){.group-chat-messages{max-height:calc(100dvh - 255px)}.group-chat-shell{min-height:calc(100dvh - 145px)}}
+
+.bg-white{
+    background: #ffffff !important;
+}
+</style>
+
+<script>
+(() => {
+    'use strict';
+
+    // =========================================================
+    // OPRINGO CONFIGURATION
+    // =========================================================
+
+    const API_BASE = 'https://opringo.com';
+    const USER_ID_KEY = 'opring_user_id';
+    const PROFILE_VIEW_PRICE = 500;
+
+    const API = {
+        csrf:'/csrf-token', login:'/login', register:'/register', verifyEmail:'/verify/email',
+        verifyOtp:'/verify/otp/email', me:'/profile', logout:'/logout',
+        members:'/members', stories:'/fetch/video/stories', imageStories:'/fetch/stories', conversations:'/conversations',
+        messages:'/messages', newMessage:'/new/message', chatAccess:'/chat/access',
+        viewProfile:'/view/user/profile/', requestProfilePermission:'/request/permission/to/view/profile',
+        checkProfileAccess:'/check/if/can/view/profile', checkAffordability:'/check/affordability',
+        payToViewProfile:'/pay/to/view/profile',
+        wallet:'/wallet/history', gallery:'/my/gallery', uploadGallery:'/add/gallery',
+        groups:'/groups', joinGroup:'/join/group', groupMessages:'/group/chat/messages', sendGroupMessage:'/group/chat/send', payGroupEntrance:'/pay/for/group/entrance', vip:'/vip/packages',
+        saveProfile:'/save/profile', saveBio:'/save/bio', saveGender:'/save/gender',
+        saveInterested:'/save/interested_in', changePassword:'/change/password',
+        saveStory:'/save/story', likeStory:'/like/story', viewStory:'/view/story', deleteAccount:'/delete/my/account'
+    };
+
+    let csrfToken = '';
+    let currentUser = null;
+    let currentBank = null;
+    let currentPage = 'home';
+    let apiBusy = false;
+
+    const $ = id => document.getElementById(id);
+
+    // =========================================================
+    // USER ID STORAGE
+    // =========================================================
+
+    function getStoredUserId() {
+        try {
+            return localStorage.getItem(USER_ID_KEY) || '';
+        } catch (error) {
+            console.warn('Unable to read stored user ID:', error);
+            return '';
+        }
+    }
+
+    function setCurrentUser(user) {
+        currentUser = user || null;
+
+        const userId = user?.id ?? user?.user_id ?? null;
+
+        try {
+            if (userId !== null && userId !== '') {
+                localStorage.setItem(USER_ID_KEY, String(userId));
+            } else {
+                localStorage.removeItem(USER_ID_KEY);
+            }
+        } catch (error) {
+            console.warn('Unable to save user ID:', error);
+        }
+    }
+
+    function clearCurrentUser() {
+        currentUser = null;
+        currentBank = null;
+
+        try {
+            localStorage.removeItem(USER_ID_KEY);
+        } catch (error) {
+            console.warn('Unable to clear stored user ID:', error);
+        }
+    }
+
+    // These endpoints must work before authentication.
+    function isPublicEndpoint(endpoint) {
+        const path = endpoint.split('?')[0].replace(/\/+$/, '') || '/';
+
+        return [
+            API.login,
+            API.register,
+            API.verifyEmail,
+            API.verifyOtp
+        ].some(route => path === route);
+    }
+
+    // Attach user_id centrally without modifying the request body.
+    function addUserIdToEndpoint(endpoint) {
+        if (isPublicEndpoint(endpoint)) {
+            return endpoint;
+        }
+
+        const userId = currentUser?.id ??
+            currentUser?.user_id ??
+            getStoredUserId();
+
+        if (userId === null || userId === '') {
+            throw new Error('Your account ID is unavailable. Please sign in again.');
+        }
+
+        const separator = endpoint.includes('?') ? '&' : '?';
+        const query = endpoint.includes('?') ? endpoint.split('?').slice(1).join('?') : '';
+        const params = new URLSearchParams(query);
+
+        // Keep an explicitly supplied target user_id (used when viewing another
+        // member); otherwise attach the signed-in account ID.
+        if (!params.has('user_id')) params.set('user_id', String(userId));
+
+        const normalizedPath = endpoint.split('?')[0].replace(/\/+$/, '');
+        if (normalizedPath === API.me && !params.has('visitor_id')) {
+            params.set('visitor_id', String(userId));
+        }
+
+        return endpoint.split('?')[0] + '?' + params.toString();
+    }
+
+    // =========================================================
+    // GENERAL HELPERS
+    // =========================================================
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[char]);
+    }
+
+    function showToast(message) {
+        const toast = $('toast');
+
+        if (!toast) {
+            console.log(message);
+            return;
+        }
+
+        toast.textContent = message;
+        toast.classList.add('show');
+
+        clearTimeout(showToast.timer);
+
+        showToast.timer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    function showAuthMessage(message) {
+        const el = $('authMessage');
+        if (el) el.textContent = message;
+    }
+
+    function setButtonLoading(button, loading, text = 'Please wait…') {
+        if (!button) return;
+
+        if (loading) {
+            if (!button.dataset.originalText) {
+                button.dataset.originalText = button.innerHTML;
+            }
+
+            button.disabled = true;
+            button.textContent = text;
+        } else {
+            button.disabled = false;
+
+            if (button.dataset.originalText) {
+                button.innerHTML = button.dataset.originalText;
+                delete button.dataset.originalText;
+            }
+        }
+    }
+
+    function normalizePayload(value) {
+        let result = value;
+
+        for (let i = 0; i < 5; i++) {
+            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+                break;
+            }
+
+            if (result.data && typeof result.data === 'object' && !Array.isArray(result.data)) {
+                result = result.data;
+                continue;
+            }
+
+            break;
+        }
+
+        return result;
+    }
+
+    function getErrorMessage(data, fallback = 'Something went wrong.') {
+        const payload = normalizePayload(data);
+        const message = payload?.message ?? data?.message;
+
+        if (Array.isArray(message)) {
+            return message.map(String).join(' ');
+        }
+
+        if (typeof message === 'string' && message.trim()) {
+            return message;
+        }
+
+        const errors = payload?.errors ?? data?.errors;
+
+        if (errors && typeof errors === 'object') {
+            const details = Object.values(errors)
+                .flat()
+                .filter(Boolean)
+                .map(String);
+
+            if (details.length) return details.join(' ');
+        }
+
+        return fallback;
+    }
+
+    function getArray(data, keys = []) {
+        const candidates = [];
+        let current = data;
+
+        for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+            candidates.push(current);
+
+            if (Array.isArray(current)) return current;
+
+            if (!Object.prototype.hasOwnProperty.call(current, 'data')) break;
+
+            current = current.data;
+        }
+
+        for (const candidate of candidates) {
+            if (Array.isArray(candidate)) return candidate;
+
+            for (const key of keys) {
+                const value = candidate?.[key];
+
+                if (Array.isArray(value)) return value;
+
+                if (value && typeof value === 'object') {
+                    if (Array.isArray(value.data)) return value.data;
+                    if (Array.isArray(value.items)) return value.items;
+                    if (Array.isArray(value.results)) return value.results;
+                }
+            }
+        }
+
+        if (data == null || data === '') return [];
+
+        throw new Error(
+            'The server response did not contain the expected list (' +
+            (keys.join(', ') || 'data array') +
+            ').'
+        );
+    }
+
+    function extractUser(data) {
+        // UserActionsController::profile returns the account under `profile`.
+        if (data?.status === 'success' && data.profile && typeof data.profile === 'object') {
+            return data.profile;
+        }
+
+        // Do not silently treat Laravel's {status: 'error'} response as a user.
+        if (data?.status === 'error') {
+            throw new Error(Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'Unable to access this profile.'));
+        }
+
+        const candidates = [];
+        let current = data;
+
+        for (let depth = 0; depth < 5 && current && typeof current === 'object'; depth++) {
+            candidates.push(current);
+
+            if (current.user && typeof current.user === 'object') {
+                return current.user;
+            }
+
+            if (current.authenticated_user && typeof current.authenticated_user === 'object') {
+                return current.authenticated_user;
+            }
+
+            if (current.data && typeof current.data === 'object') {
+                current = current.data;
+            } else {
+                break;
+            }
+        }
+
+        for (const candidate of candidates) {
+            if (
+                candidate &&
+                typeof candidate === 'object' &&
+                (candidate.id != null || candidate.user_id != null ||
+                    candidate.username || candidate.email) &&
+                !('message' in candidate) &&
+                !('success' in candidate)
+            ) {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    function getCsrfFromResponse(data, response) {
+        return data?.csrf_token ||
+            data?.token ||
+            response?.headers?.get('X-CSRF-TOKEN') ||
+            document.querySelector('meta[name="csrf-token"]')?.content ||
+            '';
+    }
+
+    function parseApiResponse(raw, response, endpoint) {
+        if (response.status === 204 || !raw.trim()) return {};
+
+        const contentType = response.headers.get('content-type') || '';
+
+        try {
+            return JSON.parse(raw);
+        } catch {
+            console.error('Non-JSON API response:', {
+                endpoint,
+                status: response.status,
+                contentType,
+                response: raw.slice(0, 1200)
+            });
+
+            if (/text\/html/i.test(contentType) || /^\s*<!doctype|^\s*<html/i.test(raw)) {
+                throw new Error(
+                    'The server returned an HTML page instead of JSON. Check the API URL, Laravel route, authentication redirect and server error page.'
+                );
+            }
+
+            throw new Error('The server returned an invalid response. Please check the Laravel API response.');
+        }
+    }
+
+    function imageUrl(user) {
+        return user?.avatar_url ||
+            user?.profile_photo_path ||
+            user?.profile_image ||
+            user?.avatar ||
+            user?.image ||
+            '';
+    }
+
+    function displayName(user) {
+        return user?.name || user?.username || user?.full_name || 'Member';
+    }
+
+    function avatarHTML(user) {
+        const name = displayName(user);
+        const image = imageUrl(user);
+
+        if (image) {
+            return `
+                <img
+                    src="${escapeHTML(image)}"
+                    alt="${escapeHTML(name)}"
+                    class="w-full h-full object-cover"
+                    onerror="this.style.display='none'"
+                >
+            `;
+        }
+
+        return escapeHTML(name.charAt(0).toUpperCase());
+    }
+
+    function formValue(form, name) {
+        return form.elements.namedItem(name)?.value?.trim() || '';
+    }
+
+    // =========================================================
+    // CSRF TOKEN
+    // =========================================================
+
+    async function getCsrfToken(force = false) {
+        if (csrfToken && !force) return csrfToken;
+
+        // The frontend may be hosted separately from Laravel. Always request
+        // the token from the configured Laravel domain, not document.cookie.
+        let response;
+        try {
+            response = await fetch(API_BASE + API.csrf, {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                cache: 'no-store'
+            });
+        } catch (error) {
+            console.error('CSRF network error:', error);
+            throw new Error('Unable to connect to Opringo to initialize a secure session.');
+        }
+
+        const raw = await response.text();
+        const data = parseApiResponse(raw, response, API.csrf);
+
+        if (!response.ok) {
+            throw new Error(getErrorMessage(data, 'Unable to initialize secure session (' + response.status + ').'));
+        }
+
+        csrfToken = getCsrfFromResponse(data, response);
+        if (!csrfToken) {
+            throw new Error('Laravel did not return a CSRF token. Check the JSON response from https://opringo.com/csrf-token and confirm that the /csrf-token route is registered.');
+        }
+
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta) meta.content = csrfToken;
+        return csrfToken;
+    }
+
+    // =========================================================
+    // CENTRAL API REQUEST HANDLER
+    // =========================================================
+
+    async function request(endpoint, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const retryCsrf = options._retryCsrf !== false;
+
+        const requestOptions = { ...options };
+        delete requestOptions._retryCsrf;
+
+        // Add user_id to every authenticated endpoint automatically.
+        // Public endpoints such as login, register and /auth/me are excluded.
+        const requestEndpoint = addUserIdToEndpoint(endpoint);
+
+        if (method !== 'GET' && !csrfToken) {
+            await getCsrfToken();
+        }
+
+        const headers = {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(options.headers || {})
+        };
+
+        if (method !== 'GET' && csrfToken) {
+            headers['X-CSRF-TOKEN'] = csrfToken;
+        }
+
+        let body = options.body;
+
+        if (
+            body &&
+            !(body instanceof FormData) &&
+            !(body instanceof URLSearchParams) &&
+            typeof body === 'object'
+        ) {
+            headers['Content-Type'] = 'application/json';
+            body = JSON.stringify(body);
+        }
+
+        let response;
+
+        try {
+            response = await fetch(API_BASE + requestEndpoint, {
+                ...requestOptions,
+                method,
+                headers,
+                body,
+                credentials: 'include'
+            });
+        } catch (error) {
+            console.error('Network error:', requestEndpoint, error);
+            throw new Error('Unable to connect to Opringo. Check your internet connection.');
+        }
+
+        const raw = await response.text();
+        let data;
+
+        try {
+            data = parseApiResponse(raw, response, requestEndpoint);
+        } catch (error) {
+            if (!response.ok && response.status >= 500) {
+                throw new Error('Opringo is temporarily unable to complete this request. Please try again.');
+            }
+
+            throw error;
+        }
+
+        const freshToken = getCsrfFromResponse(data, response);
+
+        if (freshToken) {
+            csrfToken = freshToken;
+
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta) meta.content = csrfToken;
+        }
+
+        if (response.status === 419 && retryCsrf && method !== 'GET') {
+            csrfToken = '';
+            await getCsrfToken(true);
+
+            return request(endpoint, {
+                ...options,
+                _retryCsrf: false
+            });
+        }
+
+        if (!response.ok) {
+            console.error('HTTP API error:', {
+                endpoint: requestEndpoint,
+                status: response.status,
+                data
+            });
+
+            if (response.status === 401) {
+                throw new Error(getErrorMessage(data, 'Your session has expired. Please sign in again.'));
+            }
+
+            if (response.status === 403) {
+                throw new Error(getErrorMessage(data, 'You do not have permission to perform this action.'));
+            }
+
+            if (response.status === 404) {
+                throw new Error(getErrorMessage(data, 'The requested API route or resource was not found.'));
+            }
+
+            if (response.status === 422) {
+                throw new Error(getErrorMessage(data, 'Please check the information you entered.'));
+            }
+
+            if (response.status === 419) {
+                throw new Error(getErrorMessage(data, 'Your security session expired. Refresh the page and try again.'));
+            }
+
+            throw new Error(getErrorMessage(data, `Request failed (${response.status}).`));
+        }
+
+        const payload = normalizePayload(data);
+        const status = String(data?.status ?? payload?.status ?? '').toLowerCase();
+
+        if (
+            status === 'error' ||
+            status === 'failed' ||
+            data?.success === false ||
+            payload?.success === false
+        ) {
+            console.error('Laravel application error:', requestEndpoint, data);
+            throw new Error(getErrorMessage(data, 'The request could not be completed.'));
+        }
+
+        return data;
+    }
+
+    // =========================================================
+    // AUTHENTICATION UI
+    // =========================================================
+
+    function setAuthMode(mode) {
+        const login = mode === 'login';
+
+        $('loginForm')?.classList.toggle('hidden', !login);
+        $('registerForm')?.classList.toggle('hidden', login);
+
+        document.querySelectorAll('[data-auth]').forEach(button => {
+            button.classList.toggle('active', button.dataset.auth === mode);
+        });
+
+        showAuthMessage('');
+    }
+
+    function finishStartup() {
+        const splash = $('startupScreen');
+        if (!splash || splash.classList.contains('is-leaving')) return;
+        splash.classList.add('is-leaving');
+        window.setTimeout(() => splash.remove(), 300);
+    }
+
+    function showApplication() {
+        $('authScreen')?.classList.add('hidden');
+        $('appShell')?.classList.remove('hidden');
+        finishStartup();
+
+        updateUserUI();
+        navigate('home');
+        loadInitialData();
+    }
+
+    function showAuthentication() {
+        $('appShell')?.classList.add('hidden');
+        $('authScreen')?.classList.remove('hidden');
+        finishStartup();
+
+        setAuthMode('login');
+    }
+
+    function updateUserUI() {
+        if (!currentUser) return;
+
+        const name = displayName(currentUser);
+
+        if ($('helloName')) {
+            $('helloName').textContent = name;
+        }
+
+        if ($('topAvatar')) {
+            $('topAvatar').innerHTML = avatarHTML(currentUser);
+        }
+
+        if ($('profileCard')) {
+            $('profileCard').innerHTML=`<div class="flex items-center gap-4">
+                <div class="avatar w-20 h-20 overflow-hidden shrink-0">${avatarHTML(currentUser)}</div>
+                <div class="min-w-0"><h3 class="font-bold text-xl">${escapeHTML(name)}</h3>
+                <p class="text-muted text-sm">@${escapeHTML(currentUser.username||'')}</p>
+                <p class="text-muted text-sm">${escapeHTML(currentUser.email||'')}</p>
+                <p class="text-muted text-sm">${escapeHTML(currentUser.phone||'')}</p></div></div>
+                <p class="text-sm text-white/80 mt-4">${escapeHTML(currentUser.bio||currentUser.about||'Add a short bio to introduce yourself.')}</p>
+                <div class="grid grid-cols-2 gap-2 mt-4 text-xs text-muted">
+                <div class="bg-panel2 rounded-xl p-3">Gender<br><strong class="text-white">${escapeHTML(currentUser.gender||'Not set')}</strong></div>
+                <div class="bg-panel2 rounded-xl p-3">Location<br><strong class="text-white">${escapeHTML(currentUser.location||currentUser.city||'Not set')}</strong></div></div>`;
+        }
+    }
+
+    // =========================================================
+    // LOGIN
+    // =========================================================
+
+    async function login(event) {
+        event.preventDefault();
+
+        if (apiBusy) return;
+
+        const form = event.currentTarget;
+        const button = form.querySelector('button[type="submit"]');
+
+        const identifier = formValue(form, 'email');
+        const password = form.elements.password?.value || '';
+
+        if (!identifier || !password) {
+            showAuthMessage('Enter your email, username or phone and password.');
+            return;
+        }
+
+        apiBusy = true;
+        setButtonLoading(button, true, 'Signing in…');
+
+        try {
+            await getCsrfToken();
+
+            const data = await request(API.login, {
+                method: 'POST',
+                body: {
+                    email: identifier,
+                    password
+                }
+            });
+
+            currentBank = data.bank || null;
+
+            let user = extractUser(data);
+
+            if (!user) {
+                const session = await request(API.me);
+                user = extractUser(session);
+            }
+
+            if (!user) {
+                throw new Error(
+                    'Login was accepted, but the authenticated user could not be retrieved.'
+                );
+            }
+
+            // Save the user ID immediately after successful login.
+            setCurrentUser(user);
+
+            showApplication();
+            showToast(data.message || 'Welcome back!');
+
+        } catch (error) {
+            console.error('Login error:', error);
+            showAuthMessage(error.message);
+        } finally {
+            apiBusy = false;
+            setButtonLoading(button, false);
+        }
+    }
+
+    // =========================================================
+    // REGISTRATION - EMAIL OTP
+    // =========================================================
+
+    async function sendRegistrationOtp() {
+        if (apiBusy) return;
+
+        const form = $('registerForm');
+        if (!form) return;
+
+        const email = formValue(form, 'email');
+
+        if (!email) {
+            showAuthMessage('Enter your email address first.');
+            form.elements.email?.focus();
+            return;
+        }
+
+        apiBusy = true;
+
+        const button = $('sendOtpBtn');
+        setButtonLoading(button, true, 'Sending code…');
+
+        try {
+            await getCsrfToken();
+
+            const data = await request(API.verifyEmail, {
+                method: 'POST',
+                body: { email }
+            });
+
+            $('otpStep')?.classList.remove('hidden');
+
+            if ($('createAccountBtn')) {
+                $('createAccountBtn').disabled = true;
+            }
+
+            showAuthMessage(data.message || 'A verification code has been sent. Check your email.');
+            showToast(data.message || 'Verification code sent.');
+
+        } catch (error) {
+            console.error('Email OTP request:', error);
+            showAuthMessage(error.message);
+        } finally {
+            apiBusy = false;
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function verifyRegistrationOtp() {
+        if (apiBusy) return;
+
+        const form = $('registerForm');
+        const email = formValue(form, 'email');
+        const otp = formValue(form, 'otp');
+
+        if (!email || !otp) {
+            showAuthMessage('Enter your email address and verification code.');
+            return;
+        }
+
+        apiBusy = true;
+
+        const button = $('verifyOtpBtn');
+        setButtonLoading(button, true, 'Verifying…');
+
+        try {
+            const data = await request(API.verifyOtp, {
+                method: 'POST',
+                body: {
+                    email,
+                    token: otp,
+                    otp
+                }
+            });
+
+            form.dataset.emailVerified = email;
+
+            if ($('createAccountBtn')) {
+                $('createAccountBtn').disabled = false;
+            }
+
+            showAuthMessage(data.message || 'Email verified. You can now create your account.');
+            showToast(data.message || 'Email verified.');
+
+        } catch (error) {
+            console.error('OTP verification:', error);
+            showAuthMessage(error.message);
+
+            if ($('createAccountBtn')) {
+                $('createAccountBtn').disabled = true;
+            }
+        } finally {
+            apiBusy = false;
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function register(event) {
+        event.preventDefault();
+
+        if (apiBusy) return;
+
+        const form = event.currentTarget;
+        const button = $('createAccountBtn') || form.querySelector('button[type="submit"]');
+
+        const name = formValue(form, 'name') || formValue(form, 'username');
+        const username = formValue(form, 'username');
+        const email = formValue(form, 'email');
+        const phone = formValue(form, 'phone');
+        const password = form.elements.password?.value || '';
+        const confirmPassword = form.elements.confirm_password?.value || '';
+        const referral = formValue(form, 'refer_code');
+
+        if (!form.reportValidity()) return;
+
+        if (!form.querySelector('input[name="adult"]')?.checked) {
+            showAuthMessage('Please confirm that you meet the platform age requirement.');
+            return;
+        }
+
+        if (!name || !username || !email || !phone || !password) {
+            showAuthMessage('Please complete all required registration fields.');
+            return;
+        }
+
+        if (password.length < 6) {
+            showAuthMessage('Your password must contain at least 6 characters.');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showAuthMessage('Your passwords do not match.');
+            return;
+        }
+
+        if (form.dataset.emailVerified !== email) {
+            showAuthMessage('Please verify this email address before creating your account.');
+            $('otpStep')?.classList.remove('hidden');
+            return;
+        }
+
+        const captchaToken = window.grecaptcha?.getResponse?.() || '';
+
+        if (!captchaToken) {
+            showAuthMessage('Please complete the Google reCAPTCHA verification before registering.');
+            return;
+        }
+
+        apiBusy = true;
+        setButtonLoading(button, true, 'Creating account…');
+
+        try {
+            const payload = {
+                name,
+                username,
+                phone,
+                email,
+                password,
+                confirm_password: confirmPassword,
+                'g-recaptcha-response': captchaToken
+            };
+
+            if (referral) {
+                payload.refer_code = referral;
+            }
+
+            const data = await request(API.register, {
+                method: 'POST',
+                body: payload
+            });
+
+            let user = extractUser(data);
+
+            if (!user) {
+                const session = await request(API.me);
+                user = extractUser(session);
+            }
+
+            if (!user) {
+                showAuthentication();
+                setAuthMode('login');
+
+                showAuthMessage(
+                    'Your account may have been created, but we could not restore your session. Please sign in.'
+                );
+
+                return;
+            }
+
+            // Save the new account's ID locally.
+            setCurrentUser(user);
+
+            showApplication();
+            showToast(data.message || 'Account created successfully.');
+
+        } catch (error) {
+            console.error('Registration error:', error);
+            showAuthMessage(error.message);
+
+            try {
+                window.grecaptcha?.reset?.();
+            } catch {}
+        } finally {
+            apiBusy = false;
+            setButtonLoading(button, false);
+        }
+    }
+
+    // =========================================================
+    // RESTORE SESSION
+    // =========================================================
+
+    async function checkSession() {
+        try {
+            await getCsrfToken();
+
+            // /auth/me restores the Laravel session.
+            // It does not need the locally stored user_id.
+            const data = await request(API.me);
+            const user = extractUser(data);
+
+            if (user) {
+                setCurrentUser(user);
+                showApplication();
+            } else {
+                clearCurrentUser();
+                showAuthentication();
+            }
+
+        } catch (error) {
+            console.warn('Session restore:', error.message);
+
+            // Do not keep a stale ID after the session fails.
+            clearCurrentUser();
+            showAuthentication();
+        }
+    }
+
+    // =========================================================
+    // NAVIGATION
+    // =========================================================
+
+    function navigate(page) {
+        const target = $('page-' + page);
+
+        if (!target) {
+            console.warn('Page not found:', page);
+            return;
+        }
+
+        currentPage = page;
+
+        document.querySelectorAll('.page-view').forEach(section => {
+            section.classList.add('hidden');
+        });
+
+        target.classList.remove('hidden');
+
+        document.querySelectorAll('[data-page]').forEach(button => {
+            button.classList.toggle('active', button.dataset.page === page);
+        });
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+
+        const loaders = {
+            discover: loadMembers,
+            stories: () => { loadImageStories(); loadStories(true); },
+            inbox: loadConversations,
+            wallet: loadWallet,
+            profile: loadProfile,
+            gallery: loadGallery,
+            groups: loadGroups,
+            vip: loadVIP
+        };
+
+        if (loaders[page]) {
+            loaders[page]();
+        }
+    }
+
+    // =========================================================
+    // MEMBERS
+    // =========================================================
+
+    function renderMembers(members, container) {
+        if(!container)return;
+        if(!members.length){container.innerHTML='<p class="text-muted text-sm">No members found.</p>';return;}
+        container.innerHTML=members.map(member=>{
+            const id=member.id??member.user_id??member.username??'';
+            return `<button type="button" class="member-card glass rounded-2xl p-3 text-left" data-member-id="${escapeHTML(id)}" data-member-name="${escapeHTML(displayName(member))}" data-member-avatar="${escapeHTML(imageUrl(member))}">
+                <div class="w-full aspect-square rounded-xl overflow-hidden bg-panel2 flex items-center justify-center text-2xl font-bold">${avatarHTML(member)}</div>
+                <h3 class="font-bold mt-3 truncate">${escapeHTML(displayName(member))}</h3>
+                <p class="text-muted text-sm truncate">@${escapeHTML(member.username||'')}</p>
+                <span class="text-pink2 text-xs mt-2 inline-block">View profile · Message</span></button>`;
+        }).join('');
+    }
+
+    let memberRequestId = 0;
+
+    async function loadMembers(search = '') {
+        const home = $('homeMembers');
+        const discover = $('discoverMembers');
+
+        const requestId = ++memberRequestId;
+
+        try {
+            // The central request() function adds user_id automatically.
+            const params = new URLSearchParams();
+
+            if (search) {
+                params.set('search', search);
+            }
+
+            const endpoint = API.members +
+                (params.toString() ? '?' + params.toString() : '');
+
+            const data = await request(endpoint);
+
+            if (requestId !== memberRequestId) return;
+
+            const members = getArray(data, [
+                'members',
+                'users',
+                'results'
+            ]);
+
+            renderMembers(members.slice(0, 6), home);
+            renderMembers(members, discover);
+
+        } catch (error) {
+            if (requestId !== memberRequestId) return;
+
+            console.error('Members:', error);
+
+            const message = `
+                <p class="text-muted text-sm">
+                    ${escapeHTML(error.message)}
+                </p>
+            `;
+
+            if (home) home.innerHTML = message;
+            if (discover) discover.innerHTML = message;
+        }
+    }
+
+    // =========================================================
+    // STORIES
+    // =========================================================
+
+    let storyVideoPage = 1;
+    let storyVideoHasMore = true;
+    let storyVideoLoading = false;
+    const viewedStoryIds = new Set();
+
+    function storyRowsFromResponse(response, key = 'stories') {
+        const candidates = [
+            response?.[key],
+            response?.data?.[key],
+            response?.data,
+            response?.[key]?.data
+        ];
+
+        for (const candidate of candidates) {
+            if (Array.isArray(candidate)) return candidate;
+            if (candidate && Array.isArray(candidate.data)) return candidate.data;
+            if (candidate && Array.isArray(candidate.items)) return candidate.items;
+        }
+        return [];
+    }
+
+    function storyUser(story) {
+        return story?.user || {
+            id: story?.user_id,
+            name: story?.name || story?.username || 'Member',
+            username: story?.username,
+            img_sm: story?.img_sm || story?.profile_photo || story?.avatar
+        };
+    }
+
+    function storyAvatar(user) {
+        const image = user?.img_sm || user?.avatar || user?.profile_image || user?.profile_photo_path || '';
+        const name = displayName(user);
+        return image
+            ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy">`
+            : `<span>${escapeHTML(name.charAt(0).toUpperCase())}</span>`;
+    }
+
+    function isStoryUnexpired(story) {
+        if (!story?.created_at) return true;
+        const created = new Date(story.created_at);
+        if (Number.isNaN(created.getTime())) return true;
+        const days = Math.max(0, Number(story.days ?? 1));
+        const expiresAt = created.getTime() + days * 86400000;
+        return expiresAt > Date.now();
+    }
+
+    function renderImageStoryCircles(stories) {
+        const container = $('imageStoryCircles');
+        if (!container) return;
+
+        const active = stories.filter(story =>
+            (story.photo_obj || story.image_url || story.media_url) && isStoryUnexpired(story)
+        );
+
+        const grouped = new Map();
+        active.forEach(story => {
+            const user = storyUser(story);
+            const key = String(story.user_id ?? user.id ?? user.username ?? 'unknown');
+            if (!grouped.has(key)) grouped.set(key, { user, stories: [] });
+            grouped.get(key).stories.push(story);
+        });
+
+        if (!grouped.size) {
+            container.innerHTML = '<p class="text-muted text-xs px-1">No active photo stories yet.</p>';
+            return;
+        }
+
+        container.innerHTML = [...grouped.entries()].map(([key, group]) => {
+            const first = group.stories[0];
+            const cover = first.photo_obj || first.image_url || first.media_url || '';
+            return `
+                <button type="button" class="image-story-circle" data-image-story-user="${escapeHTML(key)}">
+                    <span class="image-story-ring"><span class="image-story-avatar">
+                        ${cover
+                            ? `<img src="${escapeHTML(cover)}" alt="${escapeHTML(displayName(group.user))}" loading="lazy">`
+                            : storyAvatar(group.user)}
+                    </span></span>
+                    <span class="image-story-name">${escapeHTML(displayName(group.user))}</span>
+                </button>
+            `;
+        }).join('');
+
+        // Keep the selected user's story collection available for the click handler.
+        window.__opringImageStoryGroups = Object.fromEntries(grouped);
+    }
+
+    function openImageStoryGroup(key) {
+        const group = window.__opringImageStoryGroups?.[key];
+        if (!group) return;
+
+        const content = `
+            <div class="image-story-viewer">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="avatar w-11 h-11 overflow-hidden">${avatarHTML(group.user)}</div>
+                    <div><strong>${escapeHTML(displayName(group.user))}</strong><p class="text-muted text-xs">${group.stories.length} ${group.stories.length === 1 ? 'story' : 'stories'}</p></div>
+                </div>
+                <div class="image-story-viewer-list">
+                    ${group.stories.map(story => {
+                        const src = story.photo_obj || story.image_url || story.media_url || '';
+                        return `<figure class="image-story-viewer-item">
+                            <img src="${escapeHTML(src)}" alt="Story by ${escapeHTML(displayName(group.user))}" loading="lazy">
+                            ${story.text_obj ? `<figcaption>${escapeHTML(story.text_obj)}</figcaption>` : ''}
+                        </figure>`;
+                    }).join('')}
+                </div>
+            </div>`;
+        openOverlay('Stories', content);
+    }
+
+    function renderVideoStory(story) {
+        const user = storyUser(story);
+        const video = story.audio_obj || story.video_url || story.media_url || story.url || '';
+        const thumbnail = story.thumbnail || story.thumbnail_url || '';
+        const liked = Number(story.has_liked) === 1;
+        const views = Number(story.views ?? story.views_count ?? 0);
+        const likes = Number(story.likes ?? story.likes_count ?? 0);
+        const storyId = story.id ?? story.story_id ?? '';
+
+        return `
+            <article class="video-story-card glass" data-video-story="${escapeHTML(storyId)}">
+                <div class="video-story-heading">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="avatar w-11 h-11 overflow-hidden shrink-0">${avatarHTML(user)}</div>
+                        <div class="min-w-0">
+                            <p class="font-bold truncate">${escapeHTML(displayName(user))}</p>
+                            <p class="text-muted text-xs">${escapeHTML(story.created_at ? new Date(story.created_at).toLocaleDateString() : 'Video story')}</p>
+                        </div>
+                    </div>
+                    <span class="video-story-label"><i data-lucide="play-circle"></i> VIDEO</span>
+                </div>
+                <div class="video-story-media">
+                    <video
+                        src="${escapeHTML(video)}"
+                        ${thumbnail ? `poster="${escapeHTML(thumbnail)}"` : ''}
+                        controls
+                        playsinline
+                        preload="metadata"
+                        data-story-video="${escapeHTML(storyId)}"
+                    ></video>
+                </div>
+                ${story.text_obj ? `<p class="video-story-caption">${escapeHTML(story.text_obj)}</p>` : ''}
+                <div class="video-story-actions">
+                    <button type="button" class="video-story-like ${liked ? 'is-liked' : ''}" data-like-story="${escapeHTML(storyId)}" aria-pressed="${liked ? 'true' : 'false'}">
+                        <i data-lucide="heart"></i><span>${likes}</span><span class="sr-only">Like story</span>
+                    </button>
+                    <span class="video-story-views"><i data-lucide="eye"></i><span>${views.toLocaleString()}</span> views</span>
+                    <button type="button" class="video-story-share" data-share-story="${escapeHTML(video)}" aria-label="Share video story">
+                        <i data-lucide="share-2"></i>
+                    </button>
+                </div>
+            </article>
+        `;
+    }
+
+    async function loadImageStories() {
+        const container = $('imageStoryCircles');
+        if (!container) return;
+
+        try {
+            const response = await request(API.imageStories);
+            const rows = storyRowsFromResponse(response);
+            renderImageStoryCircles(rows);
+        } catch (error) {
+            console.warn('Image stories:', error);
+            container.innerHTML = '<p class="text-muted text-xs px-1">Photo stories could not be loaded.</p>';
+        }
+    }
+
+    async function loadStories(reset = true) {
+        const container = $('storyList');
+        if (!container || storyVideoLoading) return;
+
+        if (reset) {
+            storyVideoPage = 1;
+            storyVideoHasMore = true;
+            container.innerHTML = '<div class="loading">Loading video stories…</div>';
+        } else if (!storyVideoHasMore) {
+            return;
+        }
+
+        storyVideoLoading = true;
+        const loadMore = $('loadMoreVideoStories');
+        if (loadMore) {
+            loadMore.disabled = true;
+            loadMore.textContent = 'Loading…';
+        }
+
+        try {
+            const endpoint = API.stories + '?page=' + storyVideoPage;
+            const response = await request(endpoint);
+            const stories = storyRowsFromResponse(response);
+            const paginator = response?.stories || response?.data?.stories || response?.data || {};
+            const nextLink = response?.next_link ?? paginator?.next_page_url ?? null;
+
+            if (reset) container.innerHTML = '';
+
+            if (!stories.length && reset) {
+                container.innerHTML = '<div class="empty-stories"><i data-lucide="clapperboard"></i><p>No video stories available yet.</p><span>When people share videos, they will appear here.</span></div>';
+            } else if (stories.length) {
+                container.insertAdjacentHTML('beforeend', stories.map(renderVideoStory).join(''));
+            }
+
+            storyVideoHasMore = !!nextLink;
+            storyVideoPage += 1;
+
+            if (loadMore) {
+                loadMore.classList.toggle('hidden', !storyVideoHasMore);
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        } catch (error) {
+            console.error('Video stories:', error);
+            if (reset) {
+                container.innerHTML = `<p class="text-muted text-sm">${escapeHTML(error.message)}</p>`;
+            } else {
+                showToast(error.message || 'Unable to load more stories.');
+            }
+        } finally {
+            storyVideoLoading = false;
+            if (loadMore) {
+                loadMore.disabled = false;
+                loadMore.textContent = 'Load more videos';
+            }
+        }
+    }
+
+    async function toggleVideoStoryLike(button) {
+        const storyId = button?.dataset.likeStory;
+        if (!storyId) return;
+
+        const count = button.querySelector('span');
+        const wasLiked = button.classList.contains('is-liked');
+        const oldCount = Number(count?.textContent || 0);
+        button.disabled = true;
+
+        try {
+            const result = await request(API.likeStory, {
+                method: 'POST',
+                body: { story_id: storyId, id: storyId }
+            });
+            const liked = result?.has_liked != null
+                ? Number(result.has_liked) === 1
+                : !wasLiked;
+            const nextCount = result?.likes ?? result?.likes_count ?? (oldCount + (liked ? 1 : -1));
+            button.classList.toggle('is-liked', liked);
+            button.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            if (count) count.textContent = Math.max(0, Number(nextCount)).toLocaleString();
+        } catch (error) {
+            showToast(error.message || 'Unable to update your like.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function recordVideoStoryView(video) {
+        const storyId = video?.dataset.storyVideo;
+        if (!storyId || viewedStoryIds.has(String(storyId))) return;
+        viewedStoryIds.add(String(storyId));
+
+        try {
+            const result = await request(API.viewStory, {
+                method: 'POST',
+                body: { story_id: storyId, id: storyId }
+            });
+            const card = video.closest('[data-video-story]');
+            const count = card?.querySelector('.video-story-views span');
+            if (count && (result?.views != null || result?.views_count != null)) {
+                count.textContent = Number(result.views ?? result.views_count).toLocaleString();
+            }
+        } catch (error) {
+            // Playback should continue even if the optional view-tracking route fails.
+            console.warn('Story view tracking:', error.message);
+        }
+    }
+
+    // =========================================================
+    // CONVERSATIONS
+    // =========================================================
+
+    
+function renderConversations(conversations) {
+    const containers = [
+        $('conversationList'),
+        $('homeConversations')
+    ];
+
+    const myId = String(
+        currentUser?.id ??
+        currentUser?.user_id ??
+        getStoredUserId() ??
+        ''
+    );
+
+    containers.forEach(container => {
+        if (!container) return;
+
+        if (!conversations.length) {
+            container.innerHTML = `
+                <p class="text-muted text-sm">No conversations yet.</p>
+            `;
+            return;
+        }
+
+        container.innerHTML = conversations.map(item => {
+            const chatHead = item.chat_head || {};
+
+            const senderId = String(item.user_id);
+            const receiverId = String(item.chatee_id);
+
+            // Show the other participant.
+            const user = myId === senderId
+                ? (chatHead.receiver || {})
+                : myId === receiverId
+                    ? (chatHead.sender || {})
+                    : {};
+
+            const otherId = myId === senderId
+                ? receiverId
+                : senderId;
+
+            const message = chatHead.message || 'Start a conversation';
+
+            return `
+                <button type="button"
+                    class="glass rounded-2xl p-4 flex items-center gap-3 text-left w-full"
+                    data-chat-id="${escapeHTML(otherId)}"
+                    data-chat-name="${escapeHTML(user.name || 'Unknown user')}"
+                    data-chat-avatar="${escapeHTML(user.img_sm || '')}">
+
+                    <div class="avatar w-12 h-12 overflow-hidden shrink-0">
+                        ${
+                            user.img_sm
+                                ? `<img src="${escapeHTML(user.img_sm)}" class="w-full h-full object-cover" alt="">`
+                                : avatarHTML(user)
+                        }
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 class="font-bold truncate">
+                            ${escapeHTML(user.name || 'Unknown user')}
+                        </h3>
+
+                        <p class="text-muted text-sm truncate">
+                            ${escapeHTML(message)}
+                        </p>
+                    </div>
+                </button>
+            `;
+        }).join('');
+    });
+}
+    async function loadConversations() {
+    try {
+        const data = await request(API.conversations);
+        console.log('Conversations data:', data);
+        const conversations =
+            data?.conversations?.data ||
+            data?.conversations ||
+            [];
+
+        renderConversations(conversations);
+
+    } catch (error) {
+        console.error('Conversations:', error);
+
+        const message = `
+            <p class="text-muted">${escapeHTML(error.message)}</p>
+        `;
+
+        if ($('conversationList')) {
+            $('conversationList').innerHTML = message;
+        }
+
+        if ($('homeConversations')) {
+            $('homeConversations').innerHTML = message;
+        }
+    }
+}
+    // =========================================================
+    // WALLET
+    // =========================================================
+
+    async function loadWallet() {
+        try {
+            const data = await request(API.wallet);
+            const payload = normalizePayload(data);
+            console.log(payload);
+            const balance = payload.user.wallet ??
+                payload.wallet?.balance ??
+                payload.user?.balance ??
+                data.balance ??
+                data.wallet?.balance ??
+                data.user?.balance ??
+                '—';
+
+            if ($('walletBalance')) {
+                $('walletBalance').textContent = balance;
+            }
+
+            const history = getArray(data, [
+                'history',
+                'transactions'
+            ]);
+
+            if ($('walletHistory')) {
+                $('walletHistory').innerHTML = history.length
+                    ? history.map(item => `
+                        <div class="glass rounded-xl p-4 flex justify-between gap-3">
+                            <div>
+                                <p class="font-semibold">
+                                    ${escapeHTML(item.description || item.type || 'Transaction')}
+                                </p>
+
+                                <p class="text-muted text-xs">
+                                    ${escapeHTML(item.created_at || '')}
+                                </p>
+                            </div>
+
+                            <strong>${escapeHTML(item.amount ?? '')}</strong>
+                        </div>
+                    `).join('')
+                    : '<p class="text-muted text-sm">No wallet activity yet.</p>';
+            }
+
+        } catch (error) {
+            console.error('Wallet:', error);
+
+            if ($('walletHistory')) {
+                $('walletHistory').innerHTML = `
+                    <p class="text-muted">${escapeHTML(error.message)}</p>
+                `;
+            }
+        }
+    }
+
+    // =========================================================
+    // PROFILE
+    // =========================================================
+
+    async function loadProfile() {
+        const container = $('profileCard');
+        if (container) {
+            container.innerHTML = '<div class="loading">Loading profile…</div>';
+        }
+
+        try {
+            // Avoid leaving the profile screen in a permanent loading state
+            // if the Laravel endpoint stalls or does not respond.
+            const profileRequest = request(API.me);
+            const timeout = new Promise((_, reject) => {
+                window.setTimeout(() => reject(new Error('Profile request timed out. Please check your connection and try again.')), 20000);
+            });
+            const data = await Promise.race([profileRequest, timeout]);
+            const user = extractUser(data);
+
+            if (!user) {
+                console.error('Unexpected profile response:', data);
+                throw new Error('The profile endpoint responded, but its response did not contain a user. Check the /profile response in your Laravel controller.');
+            }
+
+            setCurrentUser(user);
+            updateUserUI();
+
+        } catch (error) {
+            console.error('Profile:', error);
+            if (container) {
+                container.innerHTML = `
+                    <div class="text-center py-6">
+                        <p class="font-semibold">We couldn't load your profile.</p>
+                        <p class="text-muted text-sm mt-2">${escapeHTML(error.message || 'Something went wrong.')}</p>
+                        <button type="button" id="retryProfileLoad" class="primary-btn mt-4">Try again</button>
+                    </div>`;
+                $('retryProfileLoad')?.addEventListener('click', loadProfile);
+            }
+            showToast(error.message || 'Unable to load your profile.');
+        }
+    }
+
+    // =========================================================
+    // GALLERY
+    // =========================================================
+
+    async function loadGallery() {
+        const container = $('galleryItems');
+        if (!container) return;
+
+        try {
+            const data = await request(API.gallery, {method:'POST', body:{web:true,type:'photos',user_id:currentUser?.id+'',mine:'true'}});
+
+            const items = getArray(data, [
+                'gallery',
+                'images',
+                'items'
+            ]);
+
+            container.innerHTML = items.length
+                ? items.map(item => {
+                    const src = item.image_url ||
+                        item.url ||
+                        item.media_url ||
+                        '';
+
+                    return `
+                        <div class="rounded-2xl overflow-hidden bg-panel2">
+                            <img
+                                src="${escapeHTML(src)}"
+                                alt="Gallery image"
+                                class="w-full aspect-square object-cover"
+                            >
+                            <button type="button" class="w-full text-xs py-2 text-pink2" data-delete-gallery="${escapeHTML(item.id || item.gallery_id || '')}">Delete photo</button>
+                        </div>
+                    `;
+                }).join('')
+                : '<p class="text-muted text-sm">Your gallery is empty.</p>';
+
+        } catch (error) {
+            console.error('Gallery:', error);
+
+            container.innerHTML = `
+                <p class="text-muted">${escapeHTML(error.message)}</p>
+            `;
+        }
+    }
+
+    // =========================================================
+    // GROUPS
+    // =========================================================
+
+    async function loadGroups() {
+        const container = $('groupItems');
+        if (!container) return;
+
+        container.innerHTML = '<div class="loading">Loading groups…</div>';
+
+        try {
+            const data = await request(API.groups);
+            const groups = getArray(data, ['groups', 'items', 'results']);
+
+            container.innerHTML = groups.length
+                ? groups.map(group => {
+                    const id = group.id ?? group.group_id ?? '';
+                    const access = Number(group.has_access ?? group.membership ?? group.access ?? 0);
+                    const approved = access === 1 || group.is_member === true || group.is_member === 1;
+                    const pending = access === 2 || group.membership_pending === true;
+                    const paid = !!(Number(group.is_paid) || Number(group.fee) > 0);
+                    const members = group.members_count ?? group.members ?? group.member_count ?? 0;
+                    const avatar = group.avatar || group.image || group.cover || '';
+                    const avatarHtml = avatar
+                        ? `<img src="${escapeHTML(avatar)}" alt="" class="w-full h-full object-cover">`
+                        : `<i data-lucide="users" class="w-6 h-6"></i>`;
+
+                    let action = '';
+                    if (approved) {
+                        action = `<button type="button" class="primary-btn mt-4 w-full" data-open-group-chat="${escapeHTML(id)}" data-group-name="${escapeHTML(group.name || group.title || 'Group')}"><i data-lucide="messages-square"></i> Open group chat</button>`;
+                    } else if (pending) {
+                        action = `<button type="button" class="outline-btn mt-4 w-full" disabled><i data-lucide="clock"></i> Request pending</button>`;
+                    } else if (paid) {
+                        action = `<button type="button" class="primary-btn mt-4 w-full" data-pay-group="${escapeHTML(id)}"><i data-lucide="lock-keyhole"></i> Pay to join${group.fee ? ` · ${escapeHTML(group.fee)}` : ''}</button>`;
+                    } else {
+                        action = `<button type="button" class="outline-btn mt-4 w-full" data-join-group="${escapeHTML(id)}"><i data-lucide="user-plus"></i> Join group</button>`;
+                    }
+
+                    return `<article class="glass rounded-2xl p-4 group-card">
+                        <div class="flex items-start gap-3">
+                            <div class="group-avatar w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-panel2 flex items-center justify-center text-pink2">${avatarHtml}</div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold">${escapeHTML(group.name || group.title || 'Group')}</h3>${paid ? '<span class="group-tag"><i data-lucide="lock"></i> Paid</span>' : ''}</div>
+                                <p class="text-muted text-xs mt-1"><i data-lucide="users" class="inline w-3 h-3"></i> ${escapeHTML(members)} members</p>
+                            </div>
+                        </div>
+                        ${group.description ? `<p class="text-muted text-sm mt-3 leading-relaxed">${escapeHTML(group.description)}</p>` : ''}
+                        ${action}
+                    </article>`;
+                }).join('')
+                : '<div class="empty-stories"><i data-lucide="users"></i><p>No groups available yet</p><span>Check back later for communities to join.</span></div>';
+
+            window.lucide?.createIcons?.();
+        } catch (error) {
+            console.error('Groups:', error);
+            container.innerHTML = `<p class="text-muted text-sm">${escapeHTML(error.message)}</p><button class="outline-btn mt-3" type="button" id="retryGroups">Try again</button>`;
+            $('retryGroups')?.addEventListener('click', loadGroups);
+        }
+    }
+
+    // =========================================================
+    // GROUP CHAT ROOMS
+    // Group chats use chats.room_id = group_id and receiver_id = 0.
+    // Private messages continue to use room_id = 0.
+    // =========================================================
+
+    let activeGroupChat = null;
+    let groupChatPoll = null;
+    let groupChatLoading = false;
+
+    function stopGroupChatPolling() {
+        if (groupChatPoll) {
+            clearInterval(groupChatPoll);
+            groupChatPoll = null;
+        }
+    }
+
+    async function openGroupChat(groupId, groupName = 'Group chat') {
+        if (!groupId) return showToast('This group has an invalid ID.');
+        stopGroupChatPolling();
+        activeGroupChat = null;
+
+        openOverlay(groupName, `
+            <div class="group-chat-shell">
+                <div class="group-chat-intro"><div class="group-chat-icon"><i data-lucide="users"></i></div><div><strong>${escapeHTML(groupName)}</strong><p class="text-muted text-xs">Messages are visible to approved group members.</p></div><button type="button" class="icon-btn ml-auto" id="refreshGroupChat" aria-label="Refresh messages"><i data-lucide="refresh-cw"></i></button></div>
+                <div id="groupChatMessages" class="group-chat-messages"><div class="loading">Loading group messages…</div></div>
+                <form id="groupChatForm" class="group-chat-form"><input name="message" maxlength="2000" autocomplete="off" placeholder="Message the group…" required><button type="submit" class="primary-btn" aria-label="Send message"><i data-lucide="send"></i></button></form>
+                <p class="text-muted text-xs mt-2">Be respectful. Group messages are shared with members.</p>
+            </div>`);
+
+        activeGroupChat = { id: String(groupId), name: groupName };
+        window.lucide?.createIcons?.();
+
+        $('groupChatForm')?.addEventListener('submit', sendGroupMessage);
+        $('refreshGroupChat')?.addEventListener('click', () => loadGroupMessages(false));
+
+        await loadGroupMessages(false);
+        groupChatPoll = setInterval(() => {
+            if (activeGroupChat && !$('pageOverlay')?.classList.contains('hidden')) {
+                loadGroupMessages(true);
+            } else {
+                stopGroupChatPolling();
+            }
+        }, 3000);
+    }
+
+    async function loadGroupMessages(silent = false) {
+        if (!activeGroupChat || groupChatLoading) return;
+        const groupId = activeGroupChat.id;
+        const box = $('groupChatMessages');
+        if (!box) return;
+        groupChatLoading = true;
+
+        const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+        try {
+            const result = await request(API.groupMessages, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            if (!activeGroupChat || activeGroupChat.id !== groupId || !$('groupChatMessages')) return;
+
+            const payload = normalizePayload(result) || {};
+            const messages = getArray(payload, ['messages', 'chats', 'results']);
+            const currentId = currentUser?.id ?? getStoredUserId();
+
+            box.innerHTML = messages.length ? messages.map(message => {
+                const mine = String(message.sender_id ?? message.user_id ?? '') === String(currentId);
+                const sender = message.sender || message.user || {};
+                const senderName = message.sender_name || sender.name || sender.username || (mine ? 'You' : 'Member');
+                const avatar = message.sender_avatar || sender.avatar_url || sender.avatar || '';
+                const content = message.message || message.content || '';
+                const time = message.created_at || message.date || '';
+                return `<div class="group-message-row ${mine ? 'mine' : ''}">
+                    ${!mine ? `<div class="group-message-avatar">${avatar ? `<img src="${escapeHTML(avatar)}" alt="">` : escapeHTML(String(senderName).charAt(0).toUpperCase())}</div>` : ''}
+                    <div class="group-message-bubble"><p class="group-message-author">${escapeHTML(mine ? 'You' : senderName)}</p><p class="whitespace-pre-wrap break-words">${escapeHTML(content)}</p><time>${escapeHTML(time)}</time></div>
+                </div>`;
+            }).join('') : '<div class="empty-stories"><i data-lucide="messages-square"></i><p>No messages yet</p><span>Start the conversation with your group.</span></div>';
+
+            if (wasNearBottom || !silent) box.scrollTop = box.scrollHeight;
+            window.lucide?.createIcons?.();
+        } catch (error) {
+            if (!silent && $('groupChatMessages')) {
+                box.innerHTML = `<p class="text-muted text-sm text-center py-6">${escapeHTML(error.message)}</p>`;
+            }
+            if (/permission|member|access|approved/i.test(error.message)) {
+                stopGroupChatPolling();
+                showToast('Only approved group members can access this chat.');
+                loadGroups();
+            }
+        } finally {
+            groupChatLoading = false;
+        }
+    }
+
+    async function sendGroupMessage(event) {
+        event.preventDefault();
+        if (!activeGroupChat) return;
+        const form = event.currentTarget;
+        const message = form.elements.message.value.trim();
+        if (!message) return;
+
+        const button = form.querySelector('button[type="submit"]');
+        setButtonLoading(button, true, 'Sending…');
+        try {
+            await request(API.sendGroupMessage, {
+                method: 'POST',
+                body: { group_id: activeGroupChat.id, message }
+            });
+            form.reset();
+            await loadGroupMessages(false);
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function joinGroup(groupId, button) {
+        if (!groupId) return;
+        setButtonLoading(button, true, 'Joining…');
+        try {
+            const result = await request(API.joinGroup, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            const payload = normalizePayload(result) || {};
+            showToast(result.message || payload.message || 'Your group request has been submitted.');
+            await loadGroups();
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function payToJoinGroup(groupId, button) {
+        if (!groupId) return;
+        if (!window.confirm('Continue to the group entrance payment?')) return;
+        setButtonLoading(button, true, 'Please wait…');
+        try {
+            const result = await request(API.payGroupEntrance, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            const payload = normalizePayload(result) || {};
+            const redirect = result.payment_url || result.checkout_url || result.url || payload.payment_url || payload.checkout_url || payload.url;
+            if (redirect) {
+                window.location.href = redirect;
+                return;
+            }
+            showToast(result.message || payload.message || 'Payment request processed.');
+            await loadGroups();
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
+        }
+    }
+
+    // =========================================================
+    // VIP
+    // =========================================================
+
+    async function loadVIP() {
+        const container = $('vipItems');
+        if (!container) return;
+
+        try {
+            const data = await request(API.vip);
+
+            const packages = getArray(data, [
+                'packages',
+                'vip',
+                'plans'
+            ]);
+
+            container.innerHTML = packages.length
+                ? packages.map(item => `
+                    <div class="glass rounded-2xl p-4">
+                        <h3 class="font-bold">
+                            ${escapeHTML(item.name || item.title || 'VIP Package')}
+                        </h3>
+
+                        <p class="text-muted text-sm mt-1">
+                            ${escapeHTML(item.description || '')}
+                        </p>
+
+                        <p class="text-pink2 font-bold mt-3">${escapeHTML(item.price ?? '')}</p>
+                        <button class="primary-btn mt-3 w-full" data-activate-vip="${escapeHTML(item.id || item.vip_id || item.package_id || '')}">Choose plan</button>
+                    </div>
+                `).join('')
+                : '<p class="text-muted text-sm">No VIP packages available.</p>';
+
+        } catch (error) {
+            console.error('VIP:', error);
+
+            container.innerHTML = `
+                <p class="text-muted">${escapeHTML(error.message)}</p>
+            `;
+        }
+    }
+
+    // =========================================================
+    // INITIAL DATA
+    // =========================================================
+
+    async function loadInitialData() {
+        await Promise.allSettled([
+            loadMembers(),
+            loadConversations()
+        ]);
+    }
+
+    // =========================================================
+    // STORY UPLOAD
+    // =========================================================
+
+    async function uploadStory(file) {
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append(file.type.startsWith('video/') ? 'video' : 'photo', file); formData.append('web','true');
+
+        try {
+            const data = await request(API.saveStory, {
+                method: 'POST',
+                body: formData
+            });
+
+            showToast(data.message || 'Story uploaded successfully.');
+            await Promise.all([loadImageStories(), loadStories(true)]);
+
+        } catch (error) {
+            console.error('Story upload:', error);
+            showToast(error.message);
+        }
+    }
+
+
+    // Member profile and private-profile trial messaging
+    let activeChat=null, activeChatPrivate=false;
+    const TRIAL_LIMIT=5;
+    const trialKey=()=>`opring_trial_dm_${currentUser?.id||'guest'}_${new Date().toISOString().slice(0,10)}`;
+    const trialUsed=()=>{try{return Number(localStorage.getItem(trialKey())||0)}catch{return 0}};
+    const setTrialUsed=n=>{try{localStorage.setItem(trialKey(),String(n))}catch{}};
+
+    async function openMember(id, name, avatar) {
+        if (!id) return showToast('This member has no valid account ID.');
+
+        const visitorId = currentUser?.id ?? getStoredUserId();
+        if (!visitorId) return showToast('Please sign in again to view profiles.');
+
+        if (String(id) === String(visitorId)) {
+            navigate('profile');
+            return;
+        }
+
+        openOverlay(name || 'Member profile', '<div class="loading">Checking profile access…</div>');
+
+        const renderLockedProfile = async (accessData = {}) => {
+            const data = normalizePayload(accessData) || {};
+            const amount = PROFILE_VIEW_PRICE;
+            const amountLabel = amount !== null && amount !== ''
+                ? `<p class="text-pink2 text-2xl font-black mt-3">${escapeHTML(amount)}</p>`
+                : '<p class="text-muted text-sm mt-3">The profile viewing fee will be confirmed securely by the server.</p>';
+
+            $('overlayContent').innerHTML = `
+                <div class="text-center py-7">
+                    <div class="avatar w-24 h-24 mx-auto overflow-hidden">
+                        ${avatar ? `<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover" alt="">` : escapeHTML((name || 'M').charAt(0).toUpperCase())}
+                    </div>
+                    <h3 class="font-bold text-xl mt-4">${escapeHTML(name || 'Member')}</h3>
+                    <p class="text-muted text-sm mt-2">This member's full profile is locked.</p>
+                    <div class="glass rounded-2xl p-4 mt-5 text-left">
+                        <div class="flex items-center gap-2 font-semibold"><i data-lucide="lock-keyhole"></i> Pay to view profile</div>
+                        <p class="text-muted text-sm mt-2">Unlock the complete profile with a one-time payment. If you have already paid, your access will be restored automatically.</p>
+                        ${amountLabel}
+                        <button type="button" class="primary-btn w-full mt-5" id="payToUnlockProfile">
+                            <i data-lucide="unlock"></i> ${amount !== null && amount !== '' ? 'Pay and view profile' : 'Unlock profile'}
+                        </button>
+                    </div>
+                    <button type="button" class="outline-btn w-full mt-3" id="memberMessageLocked">Message</button>
+                    <p id="profilePaymentMessage" class="text-sm text-pink2 mt-3"></p>
+                </div>`;
+
+            window.lucide?.createIcons?.();
+
+            $('memberMessageLocked')?.addEventListener('click', () => openChatRoom(id, name, avatar, false));
+            $('payToUnlockProfile')?.addEventListener('click', async event => {
+                const button = event.currentTarget;
+                setButtonLoading(button, true, 'Processing payment…');
+                const message = $('profilePaymentMessage');
+
+                try {
+                    // Ask the server to validate the viewer's balance and the
+                    // current fee; never calculate or trust the fee in the browser.
+                    const affordabilityResult = await request(API.checkAffordability, {
+                        method: 'POST',
+                        body: { user_id: String(visitorId), amount: PROFILE_VIEW_PRICE }
+                    });
+                    const affordability = normalizePayload(affordabilityResult) || {};
+                    if (affordabilityResult?.status === 'error' || affordability.status === 'error' || affordabilityResult?.success === false) {
+                        throw new Error(getErrorMessage(affordabilityResult, 'You need at least 500 points to view this profile.'));
+                    }
+
+                    const payment = await request(API.payToViewProfile, {
+                        method: 'POST',
+                        body: {
+                            user_id: id,
+                            visitor_id: String(visitorId),
+                            amount: PROFILE_VIEW_PRICE
+                        }
+                    });
+
+                    const paymentData = normalizePayload(payment) || {};
+                    if (
+                        payment?.status === 'error' ||
+                        paymentData?.status === 'error' ||
+                        payment?.success === false ||
+                        paymentData?.success === false
+                    ) {
+                        throw new Error(getErrorMessage(payment, 'Payment was not completed.'));
+                    }
+
+                    showToast(payment.message || 'Payment successful. Loading profile…');
+                    await loadUnlockedMemberProfile(id, name, avatar);
+                } catch (error) {
+                    if (message) message.textContent = error.message || 'Payment could not be completed.';
+                    showToast(error.message || 'Payment could not be completed.');
+                } finally {
+                    setButtonLoading(button, false);
+                    window.lucide?.createIcons?.();
+                }
+            });
+        };
+
+        try {
+            // This endpoint is the final authority: it returns profile details
+            // only for the owner or a visitor whose PageVisitors record is paid.
+            await loadUnlockedMemberProfile(id, name, avatar);
+        } catch (error) {
+            const message = String(error.message || '').toLowerCase();
+            const isAccessDenied = message.includes('no access') ||
+                message.includes('not paid') ||
+                message.includes('payment') ||
+                message.includes('permission') ||
+                message.includes('unauthor') ||
+                message.includes('forbidden') ||
+                message.includes('profile is locked');
+
+            if (!isAccessDenied) {
+                $('overlayContent').innerHTML = `
+                    <div class="text-center py-6">
+                        <p class="font-semibold">Unable to load this profile.</p>
+                        <p class="text-muted text-sm mt-2">${escapeHTML(error.message)}</p>
+                        <button type="button" class="primary-btn mt-4" id="retryMemberProfile">Try again</button>
+                    </div>`;
+                $('retryMemberProfile')?.addEventListener('click', () => openMember(id, name, avatar));
+                return;
+            }
+
+            let accessData = {};
+            try {
+                accessData = await request(API.checkProfileAccess, {
+                    method: 'POST',
+                    body: { user_id: id, visitor_id: String(visitorId) }
+                });
+            } catch (checkError) {
+                // The profile endpoint already denied access, so show the
+                // payment action; the payment endpoint will validate eligibility.
+                console.info('Profile access check:', checkError.message);
+            }
+            renderLockedProfile(accessData);
+        }
+    }
+
+    async function loadUnlockedMemberProfile(id, name, avatar) {
+        const visitorId = currentUser?.id ?? getStoredUserId();
+        const endpoint = `/profile?user_id=${encodeURIComponent(String(id))}&visitor_id=${encodeURIComponent(String(visitorId))}`;
+        const result = await request(endpoint, { method: 'GET' });
+        const payload = normalizePayload(result) || {};
+
+        if (result?.status === 'error' || payload?.status === 'error') {
+            throw new Error(getErrorMessage(result, 'This profile is not unlocked yet.'));
+        }
+
+        const profile = result.profile || payload.profile || result.user || payload.user;
+        if (!profile || typeof profile !== 'object') {
+            throw new Error('The server did not return the unlocked profile.');
+        }
+
+        $('overlayContent').innerHTML = renderBasicMember(profile);
+        const footer = document.createElement('div');
+        footer.className = 'mt-5 grid grid-cols-2 gap-2';
+        footer.innerHTML = `
+            <button type="button" class="primary-btn" id="memberMessageBtn"><i data-lucide="message-circle"></i> Message</button>
+            <button type="button" class="outline-btn" id="memberRefreshProfile"><i data-lucide="refresh-cw"></i> Refresh</button>`;
+        $('overlayContent').appendChild(footer);
+        $('memberMessageBtn')?.addEventListener('click', () => openChatRoom(id, name, avatar, false));
+        $('memberRefreshProfile')?.addEventListener('click', () => openMember(id, name, avatar));
+        window.lucide?.createIcons?.();
+    }
+        function renderBasicMember(u) {
+        const fields = [
+            ['Location', u.location || u.city || u.state],
+            ['Gender', u.gender],
+            ['Interested in', u.interested_in],
+            ['Relationship', u.relationship]
+        ].filter(item => item[1]);
+
+        return `
+            <div class="text-center py-5">
+                <div class="avatar w-24 h-24 mx-auto overflow-hidden">${avatarHTML(u)}</div>
+                <h3 class="font-bold text-xl mt-3">${escapeHTML(displayName(u))}</h3>
+                <p class="text-muted">@${escapeHTML(u.username || '')}</p>
+                ${u.bio || u.about ? `<p class="text-sm mt-4 whitespace-pre-wrap">${escapeHTML(u.bio || u.about)}</p>` : ''}
+                ${fields.length ? `<div class="grid grid-cols-2 gap-2 mt-5 text-left">${fields.map(([label, value]) => `<div class="glass rounded-xl p-3"><p class="text-muted text-xs">${label}</p><p class="font-semibold text-sm mt-1">${escapeHTML(value)}</p></div>`).join('')}</div>` : ''}
+            </div>`;
+    }
+
+    async function openChatRoom(id,name,avatar,isPrivate=false){
+        activeChat={id,name,avatar};activeChatPrivate=!!isPrivate;
+        openOverlay(name||'Conversation',`<div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
+            <div class="avatar w-11 h-11 overflow-hidden">${avatar?`<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover">`:escapeHTML((name||'M').charAt(0))}</div>
+            <div><strong>${escapeHTML(name||'Member')}</strong><p class="text-xs text-muted" id="trialCounter"></p></div></div>
+            <div id="chatMessages" class="space-y-3 min-h-48 max-h-[55vh] overflow-y-auto"><div class="loading">Loading messages…</div></div>
+            <form id="directMessageForm" class="mt-4 flex gap-2"><input name="message" class="flex-1 rounded-xl bg-panel2 border border-white/10 px-3 py-3 text-white" placeholder="Write a message…" maxlength="2000" required><button class="primary-btn" type="submit">Send</button></form>`);
+        updateTrialCounter();
+        try{const access=await request(API.chatAccess,{method:'POST',body:{receiver_id:id,user_id:currentUser?.id}});const v=normalizePayload(access);if(v.allowed===false||v.can_chat===false||v.access===false)activeChatPrivate=true;}catch{activeChatPrivate=true}
+        updateTrialCounter();
+        try{
+            const data = await request(API.messages, {
+                method: 'POST',
+                body: {
+                    receiver_id: id
+                }
+            });
+
+            console.log('DIRECT CHAT RESPONSE:', data);
+
+            const messages = getArray(data, ['messages', 'chats', 'results']);
+
+            $('chatMessages').innerHTML=messages.length?messages.map(m=>`<div class="rounded-xl p-3 ${String(m.sender_id??m.user_id)===String(currentUser?.id)?'bg-pink/20 ml-8':'bg-panel2 mr-8'}"><p class="text-sm whitespace-pre-wrap">${escapeHTML(m.message||m.content||'')}</p><p class="text-[10px] text-muted mt-1">${escapeHTML(m.created_at||'')}</p></div>`).join(''):'<p class="text-muted text-sm text-center py-8">Say hello and start the conversation.</p>';
+        }catch(e){$('chatMessages').innerHTML=`<p class="text-muted text-sm">${escapeHTML(e.message)}</p>`}
+        $('directMessageForm').addEventListener('submit',sendDirectMessage);
+    }
+    function updateTrialCounter(){const e=$('trialCounter');if(e)e.textContent=activeChatPrivate?`${Math.max(0,TRIAL_LIMIT-trialUsed())} free trial messages left today`:'Conversation';}
+    async function sendDirectMessage(event){
+        event.preventDefault();if(!activeChat)return;
+        const form=event.currentTarget,message=form.elements.message.value.trim();if(!message)return;
+        if(activeChatPrivate&&trialUsed()>=TRIAL_LIMIT)return showToast('You have used all 5 free trial messages for today. Try again tomorrow.');
+        const btn=form.querySelector('button');setButtonLoading(btn,true,'Sending…');
+        try{
+            await request(API.newMessage,{method:'POST',body:{room_id:'0',receiver_id:activeChat.id,user_id:currentUser?.id,message}});
+            if(activeChatPrivate)setTrialUsed(trialUsed()+1);
+            const box=$('chatMessages');if(box.textContent.includes('Say hello'))box.innerHTML='';
+            box.insertAdjacentHTML('beforeend',`<div class="rounded-xl p-3 bg-pink/20 ml-8"><p class="text-sm whitespace-pre-wrap">${escapeHTML(message)}</p><p class="text-[10px] text-muted mt-1">Just now</p></div>`);
+            box.scrollTop=box.scrollHeight;form.reset();updateTrialCounter();loadConversations();
+        }catch(e){showToast(e.message)}finally{setButtonLoading(btn,false)}
+    }
+
+    function openEditProfile(){
+        const u=currentUser||{};
+        openOverlay('Edit profile',`<form id="editProfileForm" class="space-y-3">
+            <label class="field-label">Full name<input name="name" value="${escapeHTML(u.name||'')}" required></label>
+            <label class="field-label">Username<input name="username" value="${escapeHTML(u.username||'')}"></label>
+            <label class="field-label">Phone<input name="phone" value="${escapeHTML(u.phone||'')}"></label>
+            <label class="field-label">Location<input name="location" value="${escapeHTML(u.location||u.city||'')}"></label>
+            <label class="field-label">Gender<select name="gender" class="w-full bg-panel2 rounded-xl p-3"><option value="">Select</option><option value="male" ${u.gender==='male'?'selected':''}>Male</option><option value="female" ${u.gender==='female'?'selected':''}>Female</option></select></label>
+            <label class="field-label">Interested in<select name="interested_in" class="w-full bg-panel2 rounded-xl p-3"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="both">Both</option></select></label>
+            <label class="field-label">Bio<textarea name="bio" rows="4" class="w-full bg-panel2 rounded-xl p-3">${escapeHTML(u.bio||'')}</textarea></label>
+            <label class="field-label">Profile photo<input id="profileAvatarUpload" type="file" accept="image/*"></label>
+            <button class="primary-btn w-full">Save changes</button></form>`);
+        $('profileAvatarUpload')?.addEventListener('change',async e=>{
+            const file=e.target.files?.[0];if(!file)return;const fd=new FormData();fd.append('avatar',file);
+            try{const r=await request('/upload/avatar',{method:'POST',body:fd});const u=normalizePayload(r).user||normalizePayload(r);if(imageUrl(u))currentUser.avatar_url=imageUrl(u);updateUserUI();showToast(r.message||'Profile photo updated.')}catch(err){showToast(err.message)}finally{e.target.value=''}
+        });
+        $('editProfileForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget).entries());
+            try{await request(API.saveProfile,{method:'POST',body:v});await request(API.saveBio,{method:'POST',body:{bio:v.bio}});
+                if(v.gender)await request(API.saveGender,{method:'POST',body:{gender:v.gender}});
+                if(v.interested_in)await request(API.saveInterested,{method:'POST',body:{interested_in:v.interested_in}});
+                Object.assign(currentUser,v);updateUserUI();closeOverlay();showToast('Profile updated.');
+            }catch(err){showToast(err.message)}};
+    }
+    function openPasswordForm(){
+        openOverlay('Change password',`<form id="passwordForm" class="space-y-3">
+            <label class="field-label">Current password<input name="current_password" type="password" required></label>
+            <label class="field-label">New password<input name="password" type="password" minlength="6" required></label>
+            <label class="field-label">Confirm new password<input name="password_confirmation" type="password" minlength="6" required></label>
+            <button class="primary-btn w-full">Update password</button></form>`);
+        $('passwordForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget).entries());if(v.password!==v.password_confirmation)return showToast('Passwords do not match.');
+            try{const r=await request(API.changePassword,{method:'POST',body:v});showToast(r.message||'Password updated.');closeOverlay()}catch(err){showToast(err.message)}};
+    }
+    function openWalletAction(type){
+        const fund=type==='fund';
+        openOverlay(fund?'Add funds':'Withdraw funds',`<form id="walletActionForm" class="space-y-3">
+            <label class="field-label">Amount<input name="amount" type="number" min="1" required></label>
+            ${fund?'':'<label class="field-label">Bank details<input name="account" required placeholder="Account details"></label>'}
+            <button class="primary-btn w-full">${fund?'Continue to payment':'Request withdrawal'}</button></form>`);
+        $('walletActionForm').onsubmit=async e=>{e.preventDefault();const amount=Number(e.currentTarget.elements.amount.value);if(!amount||amount<=0)return showToast('Enter a valid amount.');
+            if(fund){window.location.href=API_BASE+'/fund/my/wallet?amount='+encodeURIComponent(amount);return}
+            try{const r=await request('/request/withdrawal',{method:'POST',body:{amount,account:e.currentTarget.elements.account.value}});showToast(r.message||'Withdrawal requested.');closeOverlay();loadWallet()}catch(err){showToast(err.message)}};
+    }
+
+    // =========================================================
+    // LOGOUT
+    // =========================================================
+
+    async function logout() {
+        if (!window.confirm('Are you sure you want to sign out?')) {
+            return;
+        }
+
+        try {
+            await request(API.logout, { method: 'GET' });
+
+        } catch (error) {
+            console.error('Logout:', error);
+        }
+
+        clearCurrentUser();
+        csrfToken = '';
+
+        showAuthentication();
+        showToast('You have signed out.');
+    }
+
+    // =========================================================
+    // ACCOUNT DELETION
+    // =========================================================
+
+    async function deleteAccount() {
+        const confirmation = window.prompt(
+            'Type DELETE to confirm account deletion.'
+        );
+
+        if (confirmation !== 'DELETE') {
+            showToast('Account deletion cancelled.');
+            return;
+        }
+
+        try {
+            const data = await request(API.deleteAccount, {
+                method: 'POST',
+                body: {
+                    typeable: 'delete'
+                }
+            });
+
+            clearCurrentUser();
+            csrfToken = '';
+
+            showAuthentication();
+            showToast(data.message || 'Account deletion completed.');
+
+        } catch (error) {
+            console.error('Account deletion:', error);
+            showToast(error.message);
+        }
+    }
+
+    // =========================================================
+    // OVERLAYS
+    // =========================================================
+
+    function openOverlay(title, content) {
+        stopGroupChatPolling();
+        activeGroupChat = null;
+        if (!$('pageOverlay')) return;
+
+        if ($('overlayTitle')) $('overlayTitle').textContent = title;
+        if ($('overlayContent')) $('overlayContent').innerHTML = content;
+
+        $('pageOverlay').classList.remove('hidden');
+        window.lucide?.createIcons?.();
+    }
+
+    function closeOverlay() {
+        stopGroupChatPolling();
+        activeGroupChat = null;
+        $('pageOverlay')?.classList.add('hidden');
+    }
+
+    // =========================================================
+    // EVENT LISTENERS
+    // =========================================================
+
+    function initialize() {
+
+        // Authentication tabs
+        document.querySelectorAll('[data-auth]').forEach(button => {
+            button.addEventListener('click', () => {
+                setAuthMode(button.dataset.auth);
+            });
+        });
+
+        // Login and registration
+        $('loginForm')?.addEventListener('submit', login);
+        $('registerForm')?.addEventListener('submit', register);
+
+        $('sendOtpBtn')?.addEventListener('click', sendRegistrationOtp);
+        $('verifyOtpBtn')?.addEventListener('click', verifyRegistrationOtp);
+
+        $('registerForm')?.elements.email?.addEventListener('input', () => {
+            const form = $('registerForm');
+
+            if (form) delete form.dataset.emailVerified;
+
+            if ($('createAccountBtn')) {
+                $('createAccountBtn').disabled = true;
+            }
+        });
+
+        // Navigation
+        document.querySelectorAll('[data-page]').forEach(button => {
+            button.addEventListener('click', () => {
+                navigate(button.dataset.page);
+            });
+        });
+
+        // Member search
+        $('searchMembers')?.addEventListener('click', () => {
+            loadMembers($('memberSearch')?.value.trim() || '');
+        });
+
+        $('memberSearch')?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                loadMembers(event.target.value.trim());
+            }
+        });
+
+        // Story upload
+        $('storyUpload')?.addEventListener('click', () => {
+            $('storyFile')?.click();
+        });
+
+        $('storyFile')?.addEventListener('change', event => {
+            uploadStory(event.target.files[0]);
+            event.target.value = '';
+        });
+
+        // Video stories: pagination and view tracking.
+        $('loadMoreVideoStories')?.addEventListener('click', () => loadStories(false));
+        $('storyList')?.addEventListener('play', event => {
+            if (event.target.matches('video[data-story-video]')) recordVideoStoryView(event.target);
+        }, true);
+
+        // Wallet
+        $('refreshWallet')?.addEventListener('click', loadWallet);
+
+        // Logout
+        $('logoutBtn')?.addEventListener('click', logout);
+
+        // Delete account
+        $('deleteAccount')?.addEventListener('click', deleteAccount);
+
+        // Close overlay
+        $('closeOverlay')?.addEventListener('click', closeOverlay);
+
+        $('changePassword')?.addEventListener('click',openPasswordForm);
+        $('togglePrivacy')?.addEventListener('click',async()=>{
+            const privateNow=!!(currentUser?.private_profile || currentUser?.is_private);
+            const decision=privateNow?'1':'0';
+            try{const r=await request('/privatize/profile/'+decision,{method:'POST',body:{decision}});currentUser.private_profile=!privateNow;showToast(r.message||`Profile set to ${decision}.`)}
+            catch(e){showToast(e.message)}
+        });
+        document.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>{
+            if(button.dataset.open==='editProfilePage')openEditProfile();
+            if(button.dataset.open==='fundPage')openWalletAction('fund');
+            if(button.dataset.open==='withdrawPage')openWalletAction('withdraw');
+        }));
+        document.addEventListener('click',event=>{
+            const imageStory=event.target.closest('[data-image-story-user]');if(imageStory){openImageStoryGroup(imageStory.dataset.imageStoryUser);return;}
+            const likeStory=event.target.closest('[data-like-story]');if(likeStory){toggleVideoStoryLike(likeStory);return;}
+            const shareStory=event.target.closest('[data-share-story]');if(shareStory){
+                const url=shareStory.dataset.shareStory;
+                if(navigator.share){navigator.share({title:'Opringo video story',url}).catch(()=>{});}
+                else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(()=>showToast('Video link copied.')).catch(()=>showToast('Unable to copy video link.'));}
+                else showToast('Sharing is not available on this browser.');
+                return;
+            }
+            const member=event.target.closest('[data-member-id]');if(member){openMember(member.dataset.memberId,member.dataset.memberName,member.dataset.memberAvatar);return;}
+            const chat=event.target.closest('[data-chat-id]');if(chat)openChatRoom(chat.dataset.chatId,chat.dataset.chatName,chat.dataset.chatAvatar);
+            const openGroup=event.target.closest('[data-open-group-chat]');if(openGroup){openGroupChat(openGroup.dataset.openGroupChat,openGroup.dataset.groupName||'Group chat');return;}
+            const join=event.target.closest('[data-join-group]');if(join){joinGroup(join.dataset.joinGroup,join);return;}
+            const payGroup=event.target.closest('[data-pay-group]');if(payGroup){payToJoinGroup(payGroup.dataset.payGroup,payGroup);return;}
+            const vip=event.target.closest('[data-activate-vip]');if(vip)request('/activate/vip/package',{method:'POST',body:{vip_id:vip.dataset.activateVip,package_id:vip.dataset.activateVip}}).then(r=>showToast(r.message||'VIP activation submitted.')).catch(e=>showToast(e.message));
+            const photo=event.target.closest('[data-delete-gallery]');if(photo&&confirm('Delete this gallery photo?'))request('/delete/gallery',{method:'POST',body:{gallery_id:photo.dataset.deleteGallery,id:photo.dataset.deleteGallery}}).then(r=>{showToast(r.message||'Photo deleted.');loadGallery()}).catch(e=>showToast(e.message));
+        });
+        $('topAvatar')?.addEventListener('click',()=>navigate('profile'));
+        $('galleryUpload')?.addEventListener('change',async e=>{
+            const file=e.target.files?.[0];if(!file)return;const fd=new FormData();fd.append('photo',file);fd.append('web','true');
+            try{await request(API.uploadGallery,{method:'POST',body:fd});showToast('Photo uploaded.');loadGallery()}catch(err){showToast(err.message)}finally{e.target.value=''}
+        });
+
+        // Inbox search
+        $('chatSearch')?.addEventListener('input', event => {
+            const term = event.target.value.toLowerCase();
+
+            document.querySelectorAll('#conversationList > div').forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(term)
+                    ? ''
+                    : 'none';
+            });
+        });
+
+        // Initialize Lucide icons
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+
+        // Restore Laravel session
+        checkSession();
+    }
+
+    // =========================================================
+    // PUBLIC API
+    // =========================================================
+
+    window.Opringo = {
+        request,
+        getCsrfToken,
+        navigate,
+        loadMembers,
+        loadStories,
+        loadImageStories,
+        loadConversations,
+        loadWallet,
+        loadProfile,
+        loadGallery,
+        loadGroups,
+        openGroupChat,
+        loadGroupMessages,
+        sendGroupMessage,
+        loadVIP,
+        openMember,
+        openChatRoom,
+        sendDirectMessage,
+        logout,
+        openOverlay,
+        closeOverlay,
+
+        // Optional helpers for checking the locally stored ID.
+        getStoredUserId
+    };
+
+    // Initialize whether the script loads before or after DOMContentLoaded.
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize);
+    } else {
+        initialize();
+    }
+
+})();
+</script>
+</body></html>

@@ -165,6 +165,8 @@ html,body{min-height:100%;background:#130b12}
         verifyOtp:'/verify/otp/email', me:'/profile', logout:'/logout',
         members:'/members', stories:'/fetch/video/stories', imageStories:'/fetch/stories', conversations:'/conversations',
         messages:'/messages', newMessage:'/new/message', chatAccess:'/chat/access',
+        aiEvent:'/ai-engagement/event', aiReply:'/ai-engagement/reply',
+        aiPreferences:'/ai-engagement/preferences',
         viewProfile:'/view/user/profile/', requestProfilePermission:'/request/permission/to/view/profile',
         checkProfileAccess:'/check/if/can/view/profile', checkAffordability:'/check/affordability',
         payToViewProfile:'/pay/to/view/profile',
@@ -209,6 +211,42 @@ html,body{min-height:100%;background:#130b12}
             }
         } catch (error) {
             console.warn('Unable to save user ID:', error);
+        }
+    }
+
+    // AI engagement events are sent in the background so they never delay
+    // login or page navigation. The backend decides whether an AI profile is
+    // eligible and enforces preferences, cooldowns and daily limits.
+    async function trackAIEvent(eventName, context = {}) {
+        const userId = currentUser?.id ?? currentUser?.user_id ?? getStoredUserId();
+        if (!userId) return null;
+
+        try {
+            return await request(API.aiEvent, {
+                method: 'POST',
+                body: {
+                    event: String(eventName).toLowerCase(),
+                    context
+                }
+            });
+        } catch (error) {
+            console.warn('AI engagement event failed:', error.message);
+            return null;
+        }
+    }
+
+    // Used when the signed-in member sends a message to an AI profile.
+    // The backend safely ignores recipients that are not configured AI profiles.
+    async function requestAIReply(aiProfileUserId) {
+        if (!currentUser?.id || !aiProfileUserId) return null;
+        try {
+            return await request(API.aiReply, {
+                method: 'POST',
+                body: { ai_profile_id: aiProfileUserId }
+            });
+        } catch (error) {
+            console.warn('AI reply request failed:', error.message);
+            return null;
         }
     }
 
@@ -819,6 +857,10 @@ html,body{min-height:100%;background:#130b12}
             // Save the user ID immediately after successful login.
             setCurrentUser(user);
 
+            // Trigger one eligible AI engagement after a successful login.
+            // Do not await it; normal app startup should remain immediate.
+            trackAIEvent('login', { source: 'login' });
+
             showApplication();
             showToast(data.message || 'Welcome back!');
 
@@ -1083,6 +1125,12 @@ html,body{min-height:100%;background:#130b12}
         }
 
         currentPage = page;
+
+        // Each visit to Discover can trigger an eligible AI member message.
+        // The service applies its cooldown and daily-limit rules server-side.
+        if (page === 'discover') {
+            trackAIEvent('members_page_view', { source: 'discover' });
+        }
 
         document.querySelectorAll('.page-view').forEach(section => {
             section.classList.add('hidden');
@@ -2507,6 +2555,8 @@ function renderConversations(conversations) {
         openMember,
         openChatRoom,
         sendDirectMessage,
+        trackAIEvent,
+        requestAIReply,
         logout,
         openOverlay,
         closeOverlay,
