@@ -7,8 +7,17 @@
   <script>tailwind.config={theme:{extend:{colors:{ink:'#130b12',panel:'#20131e',panel2:'#2a1927',pink:'#ed4f9b',pink2:'#ff83bd',muted:'#ad9baa'}}}}</script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="styles.css">
+
+<style>
+.opr-button-loading{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.opr-button-spinner{display:inline-block;width:15px;height:15px;flex:0 0 15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:opr-button-spin .7s linear infinite}
+button[aria-busy="true"]{cursor:wait;opacity:.82}
+@keyframes opr-button-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.opr-button-spinner{animation:none}}
+</style>
+
 </head>
-<body class="bg-ink text-white">
+<body class="bg-ink text-white pt-10">
 <!-- Keep the application and authentication form hidden until the Laravel session check finishes. -->
 <div id="startupScreen" class="startup-screen" role="status" aria-live="polite" aria-label="Loading Opringo">
   <div class="startup-brand">
@@ -22,7 +31,7 @@
     <div class="text-center mb-9"><div class="brand-mark mx-auto mb-4 bg-white"><img src="img/logo.png" class="w-12 h-12" alt=""></div><h1 class="text-3xl font-black tracking-tight">opringo<span class="text-pink">.</span></h1><p class="text-muted mt-2">Meet people. Share moments. Feel connected.</p></div>
     <div class="glass rounded-3xl p-6">
       <div class="flex gap-2 mb-6"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div>
-      <form id="loginForm" class="space-y-4"><label class="field-label">Email, phone or username<input name="email" autocomplete="username" required placeholder="Your login details"></label><label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label class="flex items-center gap-2 text-sm text-muted"><input id="adultCheck" type="checkbox" class="accent-pink" required> I confirm I am 18 years or above</label><button class="primary-btn w-full">Sign in <i data-lucide="arrow-right"></i></button></form>
+      <form id="loginForm" class="space-y-4"><label class="field-label">Email, phone or username<input name="email" autocomplete="username" required placeholder="Your login details"></label><label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label class="flex items-center gap-2 text-sm text-muted"><input id="adultCheck" type="checkbox" class="accent-pink" required> I confirm I am 18 years or above</label><button type="submit" class="primary-btn w-full">Sign in <i data-lucide="arrow-right"></i></button></form>
       <form id="registerForm" class="space-y-3 hidden">
         <label class="field-label">Full name<input name="name" required placeholder="Your name"></label>
         <label class="field-label">Username<input name="username" required maxlength="30" placeholder="Choose a username"></label>
@@ -344,19 +353,25 @@ html,body{min-height:100%;background:#130b12}
         if (!button) return;
 
         if (loading) {
-            if (!button.dataset.originalText) {
-                button.dataset.originalText = button.innerHTML;
-            }
+            if (button.dataset.loading === 'true') return;
 
+            button.dataset.originalText = button.innerHTML;
+            button.dataset.wasDisabled = button.disabled ? 'true' : 'false';
+            button.dataset.loading = 'true';
             button.disabled = true;
-            button.textContent = text;
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = `<span class="opr-button-loading"><span class="opr-button-spinner" aria-hidden="true"></span><span>${escapeHTML(text)}</span></span>`;
         } else {
-            button.disabled = false;
+            if (button.dataset.loading !== 'true') return;
 
-            if (button.dataset.originalText) {
-                button.innerHTML = button.dataset.originalText;
-                delete button.dataset.originalText;
-            }
+            button.disabled = button.dataset.wasDisabled === 'true';
+            button.removeAttribute('aria-busy');
+            button.innerHTML = button.dataset.originalText || button.innerHTML;
+            delete button.dataset.originalText;
+            delete button.dataset.wasDisabled;
+            delete button.dataset.loading;
+
+            window.lucide?.createIcons?.();
         }
     }
 
@@ -815,7 +830,7 @@ html,body{min-height:100%;background:#130b12}
         if (apiBusy) return;
 
         const form = event.currentTarget;
-        const button = form.querySelector('button[type="submit"]');
+        const button = form.querySelector('button[type="submit"]') || form.querySelector('button');
 
         const identifier = formValue(form, 'email');
         const password = form.elements.password?.value || '';
@@ -2239,11 +2254,16 @@ function renderConversations(conversations) {
 
     async function openChatRoom(id,name,avatar,isPrivate=false){
         activeChat={id,name,avatar};activeChatPrivate=!!isPrivate;
-        openOverlay(name||'Conversation',`<div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
-            <div class="avatar w-11 h-11 overflow-hidden">${avatar?`<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover">`:escapeHTML((name||'M').charAt(0))}</div>
-            <div><strong>${escapeHTML(name||'Member')}</strong><p class="text-xs text-muted" id="trialCounter"></p></div></div>
-            <div id="chatMessages" class="space-y-3 min-h-48 max-h-[55vh] overflow-y-auto"><div class="loading">Loading messages…</div></div>
-            <form id="directMessageForm" class="mt-4 flex gap-2"><input name="message" class="flex-1 rounded-xl bg-panel2 border border-white/10 px-3 py-3 text-white" placeholder="Write a message…" maxlength="2000" required><button class="primary-btn" type="submit">Send</button></form>`);
+        openOverlay(name||'Conversation',`<div class="opr-chat-layout">
+            <div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
+                <div class="avatar w-11 h-11 overflow-hidden">${avatar?`<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover">`:escapeHTML((name||'M').charAt(0))}</div>
+                <div><strong>${escapeHTML(name||'Member')}</strong><p class="text-xs text-muted" id="trialCounter"></p></div>
+            </div>
+            <div id="chatMessages" class="opr-chat-messages space-y-3"><div class="loading">Loading messages…</div></div>
+            <form id="directMessageForm" class="opr-chat-composer"><input name="message" class="flex-1 rounded-xl bg-panel2 border border-white/10 px-3 py-3 text-white" placeholder="Write a message…" maxlength="2000" autocomplete="off" required><button class="primary-btn" type="submit">Send</button></form>
+        </div>`);
+        $('pageOverlay')?.classList.add('opr-chat-open');
+        $('overlayContent')?.classList.add('opr-chat-content');
         updateTrialCounter();
         try{const access=await request(API.chatAccess,{method:'POST',body:{receiver_id:id,user_id:currentUser?.id}});const v=normalizePayload(access);if(v.allowed===false||v.can_chat===false||v.access===false)activeChatPrivate=true;}catch{activeChatPrivate=true}
         updateTrialCounter();
@@ -2387,6 +2407,9 @@ function renderConversations(conversations) {
         activeGroupChat = null;
         if (!$('pageOverlay')) return;
 
+        $('pageOverlay').classList.remove('opr-chat-open');
+        $('overlayContent')?.classList.remove('opr-chat-content');
+
         if ($('overlayTitle')) $('overlayTitle').textContent = title;
         if ($('overlayContent')) $('overlayContent').innerHTML = content;
 
@@ -2398,6 +2421,8 @@ function renderConversations(conversations) {
         stopGroupChatPolling();
         activeGroupChat = null;
         $('pageOverlay')?.classList.add('hidden');
+        $('pageOverlay')?.classList.remove('opr-chat-open');
+        $('overlayContent')?.classList.remove('opr-chat-content');
     }
 
     // =========================================================
@@ -2574,4 +2599,62 @@ function renderConversations(conversations) {
 
 })();
 </script>
+
+<style>
+/* Chat-only layout: keep the composer at the bottom without changing other overlays. */
+#pageOverlay.opr-chat-open:not(.hidden){
+    display:flex !important;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    max-height:100dvh;
+    overflow:hidden;
+}
+#pageOverlay.opr-chat-open .overlay-head{
+    flex:0 0 auto;
+}
+#overlayContent.opr-chat-content{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    height:0;
+    overflow:hidden;
+    padding-bottom:env(safe-area-inset-bottom);
+}
+.opr-chat-layout{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    height:100%;
+    overflow:hidden;
+}
+.opr-chat-layout > .flex.items-center{
+    flex:0 0 auto;
+}
+.opr-chat-messages{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:4px 2px 14px;
+}
+.opr-chat-composer{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex:0 0 auto;
+    align-items:center;
+    gap:8px;
+    padding:10px 0 max(10px,env(safe-area-inset-bottom));
+    margin-top:0;
+    background:#130b12;
+    border-top:1px solid rgba(255,255,255,.08);
+}
+.opr-chat-composer input{min-width:0;width:100%}
+.opr-chat-composer button{flex:0 0 auto}
+</style>
+
 </body></html>
