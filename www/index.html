@@ -63,7 +63,11 @@ button[aria-busy="true"]{cursor:wait;opacity:.82}
     <section id="page-discover" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Find your people</p><h2 class="text-2xl font-extrabold">Discover</h2></div><div class="search-wrap mb-5"><i data-lucide="search"></i><input id="memberSearch" placeholder="Search name, username or location"><button id="searchMembers"><i data-lucide="arrow-right"></i></button></div><div id="discoverMembers" class="member-grid"><div class="loading">Loading people…</div></div></section>
     <section id="page-stories" class="page-view hidden"><div class="flex justify-between items-center mb-5"><div><p class="text-muted text-sm">Moments from your circle</p><h2 class="text-2xl font-extrabold">Stories</h2></div><button class="primary-btn" id="storyUpload"><i data-lucide="plus"></i> Add story</button></div><input id="storyFile" type="file" accept="image/*,video/*" class="hidden"><div class="story-section-heading"><h3>Photo stories</h3><span>Recent moments</span></div><div id="imageStoryCircles" class="image-story-circles"><div class="loading">Loading photo stories…</div></div><div class="story-section-heading video-feed-heading"><h3>Video stories</h3><span>Scroll to watch</span></div><div id="storyList" class="video-story-feed"><div class="loading">Loading video stories…</div></div><button id="loadMoreVideoStories" type="button" class="outline-btn w-full mt-4 hidden">Load more videos</button></section>
     <section id="page-inbox" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Stay in touch</p><h2 class="text-2xl font-extrabold">Messages</h2></div><div class="search-wrap mb-4"><i data-lucide="search"></i><input id="chatSearch" placeholder="Find a conversation"></div><div id="conversationList" class="stack-list"><div class="loading">Loading conversations…</div></div></section>
-    <section id="page-wallet" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">Wallet</h2></div><div class="wallet-card"><p class="text-white/70 text-sm">Available points</p><div id="walletBalance" class="text-4xl font-black mt-2">—</div><div class="flex gap-2 mt-5"><button class="primary-btn" data-open="fundPage"><i data-lucide="plus"></i> Add funds</button><button class="outline-btn" data-open="withdrawPage">Withdraw</button></div></div><div class="section-head mt-7"><h3>Recent activity</h3><button id="refreshWallet" class="text-pink2 text-sm">Refresh</button></div><div id="walletHistory" class="stack-list"></div></section>
+    <section id="page-wallet" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">Wallet</h2></div><div class="wallet-card"><p class="text-white/70 text-sm">Opringo Coins</p>
+        <div id="walletBalance" class="text-4xl font-black mt-2">—</div>
+        <p class="text-white/70 text-sm mt-2">Reward Coins</p>
+        <div id="withdrawBalance" class="text-4xl font-black">—</div>
+        <div class="flex gap-2 mt-5"><button class="primary-btn" data-open="fundPage"><i data-lucide="plus"></i> Add funds</button><button class="outline-btn" data-open="withdrawPage">Withdraw</button></div></div><div class="section-head mt-7"><h3>Recent activity</h3><button id="refreshWallet" class="text-pink2 text-sm">Refresh</button></div><div id="walletHistory" class="stack-list"></div></section>
     <section id="page-profile" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">My profile</h2></div><div id="profileCard" class="glass rounded-3xl p-5"><div class="loading">Loading profile…</div></div><div class="grid grid-cols-2 gap-3 mt-4"><button class="action-tile" data-open="editProfilePage"><i data-lucide="user-pen"></i><span>Edit profile</span></button><button class="action-tile" data-page="wallet"><i data-lucide="wallet"></i><span>Wallet</span></button><button class="action-tile" data-page="gallery"><i data-lucide="images"></i><span>My gallery</span></button><button class="action-tile" data-page="groups"><i data-lucide="users"></i><span>Groups</span></button><button class="action-tile" data-page="vip"><i data-lucide="crown"></i><span>VIP plans</span></button><button class="action-tile" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></button><button class="action-tile danger" id="logoutBtn"><i data-lucide="log-out"></i><span>Sign out</span></button></div></section>
     <section id="page-gallery" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>My gallery</h2></div><div class="flex justify-end mb-4"><label class="primary-btn cursor-pointer">Add photo<input id="galleryUpload" type="file" accept="image/*" class="hidden"></label></div><div id="galleryItems" class="member-grid"></div></section>
     <section id="page-groups" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Groups</h2></div><div id="groupItems" class="stack-list"></div></section>
@@ -1643,8 +1647,20 @@ function renderConversations(conversations) {
                 data.user?.balance ??
                 '—';
 
+            const reward_balance = payload.user.reward_coins ??
+                payload.wallet?.balance ??
+                payload.user?.balance ??
+                data.balance ??
+                data.wallet?.balance ??
+                data.user?.balance ??
+                '—';
+
             if ($('walletBalance')) {
-                $('walletBalance').textContent = balance;
+                $('walletBalance').textContent = `${balance}oc`;
+            }
+
+            if ($('withdrawBalance')) {
+                $('withdrawBalance').textContent = `${reward_balance}rc`;
             }
 
             const history = getArray(data, [
