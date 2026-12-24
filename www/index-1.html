@@ -3,18 +3,41 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#130b12"><meta name="csrf-token" content=""><title>Opringo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind.js"></script>
   <script>tailwind.config={theme:{extend:{colors:{ink:'#130b12',panel:'#20131e',panel2:'#2a1927',pink:'#ed4f9b',pink2:'#ff83bd',muted:'#ad9baa'}}}}</script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="js/lucide.js"></script>
   <link rel="stylesheet" href="styles.css">
+
+<style>
+.opr-button-loading{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.opr-button-spinner{display:inline-block;width:15px;height:15px;flex:0 0 15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:opr-button-spin .7s linear infinite}
+button[aria-busy="true"]{cursor:wait;opacity:.82}
+@keyframes opr-button-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.opr-button-spinner{animation:none}}
+
+.opr-presence-avatar{position:relative;display:inline-flex;flex:0 0 auto}
+.opr-presence-dot{position:absolute;right:2px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#ef4444;border:2px solid #20131e;box-shadow:0 0 0 1px rgba(239,68,68,.25);z-index:5}
+.opr-presence-dot.opr-presence-active{background:#22c55e;box-shadow:0 0 0 1px rgba(34,197,94,.3)}
+.opr-presence-name-dot{position:static;display:inline-block;vertical-align:middle;margin-left:7px;width:10px;height:10px;border-radius:50%;background:#ef4444;border:1.5px solid #20131e;box-shadow:0 0 0 1px rgba(239,68,68,.25)}
+.opr-presence-name-dot.opr-presence-active{background:#22c55e;box-shadow:0 0 0 1px rgba(34,197,94,.3)}
+</style>
+
 </head>
-<body class="bg-ink text-white">
-<div id="authScreen" class="min-h-screen flex items-center justify-center p-5">
+<body class="bg-ink text-white pt-10">
+<!-- Keep the application and authentication form hidden until the Laravel session check finishes. -->
+<div id="startupScreen" class="startup-screen" role="status" aria-live="polite" aria-label="Loading Opringo">
+  <div class="startup-brand">
+    <div class="brand-mark startup-mark bg-white"><img src="img/logo.png" class="w-12 h-12" alt=""></div>
+    <div class="startup-wordmark">opringo<span>.</span></div>
+    <div class="startup-spinner" aria-hidden="true"></div>
+  </div>
+</div>
+<div id="authScreen" class="hidden" class="min-h-screen flex items-center justify-center p-5">
   <div class="w-full max-w-md">
-    <div class="text-center mb-9"><div class="brand-mark mx-auto mb-4">O</div><h1 class="text-3xl font-black tracking-tight">opริงo<span class="text-pink">.</span></h1><p class="text-muted mt-2">Meet people. Share moments. Feel connected.</p></div>
+    <div class="text-center mb-9"><div class="brand-mark mx-auto mb-4 bg-white"><img src="img/logo.png" class="w-12 h-12" alt=""></div><h1 class="text-3xl font-black tracking-tight">opringo<span class="text-pink">.</span></h1><p class="text-muted mt-2">Meet people. Share moments. Feel connected.</p></div>
     <div class="glass rounded-3xl p-6">
       <div class="flex gap-2 mb-6"><button class="auth-tab active" data-auth="login">Sign in</button><button class="auth-tab" data-auth="register">Create account</button></div>
-      <form id="loginForm" class="space-y-4"><label class="field-label">Email, phone or username<input name="email" autocomplete="username" required placeholder="Your login details"></label><label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label class="flex items-center gap-2 text-sm text-muted"><input id="adultCheck" type="checkbox" class="accent-pink" required> I confirm I am 18 years or above</label><button class="primary-btn w-full">Sign in <i data-lucide="arrow-right"></i></button></form>
+      <form id="loginForm" class="space-y-4"><label class="field-label">Email, phone or username<input name="email" autocomplete="username" required placeholder="Your login details"></label><label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label class="flex items-center gap-2 text-sm text-muted"><input id="adultCheck" type="checkbox" class="accent-pink" required> I confirm I am 18 years or above</label><button type="submit" class="primary-btn w-full">Sign in <i data-lucide="arrow-right"></i></button></form>
       <form id="registerForm" class="space-y-3 hidden">
         <label class="field-label">Full name<input name="name" required placeholder="Your name"></label>
         <label class="field-label">Username<input name="username" required maxlength="30" placeholder="Choose a username"></label>
@@ -37,16 +60,23 @@
   </div>
 </div>
 <div id="appShell" class="hidden min-h-screen pb-24">
-  <header class="topbar"><div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between"><div class="flex items-center gap-3"><div class="brand-mark small">O</div><span class="font-black text-xl">opริงo<span class="text-pink">.</span></span></div><div class="flex items-center gap-3"><button class="icon-btn" data-page="notifications" aria-label="Notifications"><i data-lucide="bell"></i></button><button class="avatar" id="topAvatar">U</button></div></div></header>
+  <header class="topbar"><div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between"><div class="flex items-center gap-3">
+    <div class="brand-mark small bg-white">
+    <img src="img/logo.png" class="w-12" alt="">
+  </div><span class="font-black text-xl">opringo<span class="text-pink">.</span></span></div><div class="flex items-center gap-3"><button class="icon-btn" data-page="notifications" aria-label="Notifications"><i data-lucide="bell"></i></button><button class="avatar" id="topAvatar">U</button></div></div></header>
   <main class="max-w-6xl mx-auto px-4 pt-5">
     <section id="page-home" class="page-view"><div class="flex items-end justify-between mb-5"><div><p class="text-muted text-sm">Your community</p><h2 class="text-2xl font-extrabold">Good to see you, <span id="helloName" class="text-pink2">friend</span></h2></div><button class="soft-btn" data-page="discover"><i data-lucide="compass"></i> Explore</button></div><div class="hero-card mb-6"><div class="relative z-10"><span class="eyebrow">YOUR SPACE</span><h3 class="text-2xl font-black mt-2">Make a connection<br>that matters.</h3><p class="text-sm text-white/70 mt-2">Discover people and conversations around you.</p><button class="primary-btn mt-4" data-page="discover">Find people <i data-lucide="arrow-up-right"></i></button></div></div><div class="section-head"><h3>People you may like</h3><button data-page="discover" class="text-pink2 text-sm">See all</button></div><div id="homeMembers" class="member-grid"><div class="loading">Loading people…</div></div><div class="section-head mt-7"><h3>Recent conversations</h3><button data-page="inbox" class="text-pink2 text-sm">Open inbox</button></div><div id="homeConversations" class="stack-list"></div></section>
     <section id="page-discover" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Find your people</p><h2 class="text-2xl font-extrabold">Discover</h2></div><div class="search-wrap mb-5"><i data-lucide="search"></i><input id="memberSearch" placeholder="Search name, username or location"><button id="searchMembers"><i data-lucide="arrow-right"></i></button></div><div id="discoverMembers" class="member-grid"><div class="loading">Loading people…</div></div></section>
-    <section id="page-stories" class="page-view hidden"><div class="flex justify-between items-center mb-5"><div><p class="text-muted text-sm">Moments from your circle</p><h2 class="text-2xl font-extrabold">Stories</h2></div><button class="primary-btn" id="storyUpload"><i data-lucide="plus"></i> Add story</button></div><input id="storyFile" type="file" accept="image/*,video/*" class="hidden"><div id="storyList" class="story-grid"><div class="loading">Loading stories…</div></div></section>
+    <section id="page-stories" class="page-view hidden"><div class="flex justify-between items-center mb-5"><div><p class="text-muted text-sm">Moments from your circle</p><h2 class="text-2xl font-extrabold">Stories</h2></div><button class="primary-btn" id="storyUpload"><i data-lucide="plus"></i> Add story</button></div><input id="storyFile" type="file" accept="image/*,video/*" class="hidden"><div class="story-section-heading"><h3>Photo stories</h3><span>Recent moments</span></div><div id="imageStoryCircles" class="image-story-circles"><div class="loading">Loading photo stories…</div></div><div class="story-section-heading video-feed-heading"><h3>Video stories</h3><span>Scroll to watch</span></div><div id="storyList" class="video-story-feed"><div class="loading">Loading video stories…</div></div><button id="loadMoreVideoStories" type="button" class="outline-btn w-full mt-4 hidden">Load more videos</button></section>
     <section id="page-inbox" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Stay in touch</p><h2 class="text-2xl font-extrabold">Messages</h2></div><div class="search-wrap mb-4"><i data-lucide="search"></i><input id="chatSearch" placeholder="Find a conversation"></div><div id="conversationList" class="stack-list"><div class="loading">Loading conversations…</div></div></section>
-    <section id="page-wallet" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">Wallet</h2></div><div class="wallet-card"><p class="text-white/70 text-sm">Available points</p><div id="walletBalance" class="text-4xl font-black mt-2">—</div><div class="flex gap-2 mt-5"><button class="primary-btn" data-open="fundPage"><i data-lucide="plus"></i> Add funds</button><button class="outline-btn" data-open="withdrawPage">Withdraw</button></div></div><div class="section-head mt-7"><h3>Recent activity</h3><button id="refreshWallet" class="text-pink2 text-sm">Refresh</button></div><div id="walletHistory" class="stack-list"></div></section>
-    <section id="page-profile" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">My profile</h2></div><div id="profileCard" class="glass rounded-3xl p-5"><div class="loading">Loading profile…</div></div><div class="grid grid-cols-2 gap-3 mt-4"><button class="action-tile" data-open="editProfilePage"><i data-lucide="user-pen"></i><span>Edit profile</span></button><button class="action-tile" data-page="wallet"><i data-lucide="wallet"></i><span>Wallet</span></button><button class="action-tile" data-page="gallery"><i data-lucide="images"></i><span>My gallery</span></button><button class="action-tile" data-page="groups"><i data-lucide="users"></i><span>Groups</span></button><button class="action-tile" data-page="vip"><i data-lucide="crown"></i><span>VIP plans</span></button><button class="action-tile" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></button><button class="action-tile danger" id="logoutBtn"><i data-lucide="log-out"></i><span>Sign out</span></button></div></section>
+    <section id="page-wallet" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">Wallet</h2></div><div class="wallet-card"><p class="text-white/70 text-sm">Opringo Coins</p>
+        <div id="walletBalance" class="text-4xl font-black mt-2">—</div>
+        <p class="text-white/70 text-sm mt-2">Reward Coins</p>
+        <div id="withdrawBalance" class="text-4xl font-black">—</div>
+        <div class="flex gap-2 mt-5"><button class="primary-btn" data-open="fundPage"><i data-lucide="plus"></i> Add funds</button><button class="outline-btn" data-open="withdrawPage">Withdraw</button></div></div><div class="section-head mt-7"><h3>Recent activity</h3><button id="refreshWallet" class="text-pink2 text-sm">Refresh</button></div><div id="walletHistory" class="stack-list"></div></section>
+    <section id="page-profile" class="page-view hidden"><div class="mb-5"><p class="text-muted text-sm">Your account</p><h2 class="text-2xl font-extrabold">My profile</h2></div><div id="profileCard" class="glass rounded-3xl p-5"><div class="loading">Loading profile…</div></div><div class="grid grid-cols-2 gap-3 mt-4"><button class="action-tile" data-open="editProfilePage"><i data-lucide="user-pen"></i><span>Edit profile</span></button><button class="action-tile" data-page="wallet"><i data-lucide="wallet"></i><span>Wallet</span></button><button class="action-tile" data-page="gallery"><i data-lucide="images"></i><span>My gallery</span></button><button class="action-tile" data-page="groups"><i data-lucide="users"></i><span>Rooms</span></button><button class="action-tile" data-page="vip"><i data-lucide="crown"></i><span>VIP plans</span></button><button class="action-tile" data-page="settings"><i data-lucide="settings"></i><span>Settings</span></button><button class="action-tile danger" id="logoutBtn"><i data-lucide="log-out"></i><span>Sign out</span></button></div></section>
     <section id="page-gallery" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>My gallery</h2></div><div class="flex justify-end mb-4"><label class="primary-btn cursor-pointer">Add photo<input id="galleryUpload" type="file" accept="image/*" class="hidden"></label></div><div id="galleryItems" class="member-grid"></div></section>
-    <section id="page-groups" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Groups</h2></div><div id="groupItems" class="stack-list"></div></section>
+    <section id="page-groups" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Rooms</h2></div><div id="groupItems" class="stack-list"></div></section>
     <section id="page-vip" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>VIP membership</h2></div><div id="vipItems" class="stack-list"></div></section>
     <section id="page-notifications" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="home"><i data-lucide="arrow-left"></i></button><h2>Notifications</h2></div><p class="text-muted text-sm">Notifications are provided by your account and device settings.</p></section>
     <section id="page-settings" class="page-view hidden"><div class="page-title"><button class="back-btn" data-page="profile"><i data-lucide="arrow-left"></i></button><h2>Settings</h2></div><button class="setting-row" id="changePassword"><i data-lucide="key-round"></i> Change password <i data-lucide="chevron-right"></i></button><button class="setting-row" id="togglePrivacy"><i data-lucide="lock"></i> Toggle profile privacy <i data-lucide="chevron-right"></i></button><button class="setting-row" id="deleteAccount"><i data-lucide="user-x"></i> Delete my account <i data-lucide="chevron-right"></i></button></section>
@@ -55,6 +85,87 @@
 </div>
 <div id="pageOverlay" class="page-overlay hidden"><div class="overlay-head"><button id="closeOverlay" class="back-btn"><i data-lucide="arrow-left"></i></button><h2 id="overlayTitle">Details</h2><span></span></div><div id="overlayContent" class="overlay-content"></div></div>
 <div id="toast" class="toast"></div>
+
+
+<style>
+/* Startup screen: shown until the login/session decision is complete. */
+html,body{min-height:100%;background:#130b12}
+.startup-screen{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#130b12;opacity:1;visibility:visible;transition:opacity .25s ease,visibility .25s ease}
+.startup-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.startup-brand{display:flex;flex-direction:column;align-items:center;gap:13px}
+.startup-mark{width:66px;height:66px;font-size:34px;display:flex;align-items:center;justify-content:center}
+.startup-wordmark{font-size:30px;font-weight:900;letter-spacing:-1.5px;color:#fff}
+.startup-wordmark span{color:#ed4f9b}
+.startup-spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.18);border-top-color:#ed4f9b;border-radius:50%;animation:opring-spin .75s linear infinite;margin-top:8px}
+@keyframes opring-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.startup-screen{transition:none}.startup-spinner{animation:none}}
+/* Stories page additions */
+.story-section-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}
+.story-section-heading h3{font-size:15px;font-weight:800}
+.story-section-heading span{font-size:11px;color:#ad9baa}
+.image-story-circles{display:flex;gap:15px;overflow-x:auto;padding:3px 2px 13px;scrollbar-width:none}
+.image-story-circles::-webkit-scrollbar{display:none}
+.image-story-circle{display:flex;flex:0 0 76px;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.image-story-ring{width:68px;height:68px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#ff83bd,#ed4f9b,#8b5cf6);display:block}
+.image-story-avatar{width:100%;height:100%;border:3px solid #20131e;border-radius:50%;overflow:hidden;background:#382337;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.image-story-avatar img,.image-story-avatar>span img{width:100%;height:100%;object-fit:cover}
+.image-story-name{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#f7eaf2}
+.video-feed-heading{margin-top:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+.video-story-feed{display:flex;flex-direction:column;gap:18px}
+.video-story-card{overflow:hidden;border:1px solid rgba(255,255,255,.07);border-radius:22px}
+.video-story-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px}
+.video-story-label{display:flex;align-items:center;gap:5px;color:#ff83bd;font-size:10px;font-weight:800;letter-spacing:.08em}
+.video-story-label svg{width:15px;height:15px}
+.video-story-media{position:relative;background:#090609;max-height: min(76vh,780px);display:flex;align-items:center;justify-content:center}
+.video-story-media video{display:block;width:100%;max-height:min(76vh,780px);aspect-ratio:9/16;object-fit:contain;background:#090609}
+.video-story-caption{padding:11px 14px 0;font-size:13px;color:#f8eaf2;line-height:1.5}
+.video-story-actions{display:flex;align-items:center;gap:18px;padding:12px 14px 14px}
+.video-story-actions button{display:inline-flex;align-items:center;gap:7px;color:#d9c7d4;font-size:13px}
+.video-story-actions svg{width:19px;height:19px}
+.video-story-like.is-liked{color:#ff5c9f}
+.video-story-like.is-liked svg{fill:currentColor}
+.video-story-views{display:inline-flex;align-items:center;gap:6px;color:#ad9baa;font-size:12px}
+.video-story-views svg{width:17px;height:17px}
+.video-story-share{margin-left:auto}
+.empty-stories{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:42px 18px;border:1px dashed rgba(255,255,255,.13);border-radius:20px;color:#ad9baa}
+.empty-stories>svg{width:34px;height:34px;color:#ed4f9b;margin-bottom:12px}
+.empty-stories p{color:#fff;font-weight:700}
+.empty-stories span{font-size:12px;margin-top:5px}
+.image-story-viewer-list{display:flex;flex-direction:column;gap:16px}
+.image-story-viewer-item{position:relative;overflow:hidden;border-radius:18px;background:#090609}
+.image-story-viewer-item img{display:block;width:100%;max-height:75vh;object-fit:contain}
+.image-story-viewer-item figcaption{padding:10px 13px;font-size:13px}
+@media(min-width:768px){
+ .video-story-feed{max-width:680px;margin:0 auto}
+ .image-story-circles{max-width:100%;padding-bottom:16px}
+ .video-story-media video{max-height:760px}
+}
+
+
+.group-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(237,79,155,.12);color:#ff83bd;font-size:10px;font-weight:700}
+.group-tag svg{width:11px;height:11px}
+.group-chat-shell{display:flex;flex-direction:column;min-height:55vh}
+.group-chat-intro{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.group-chat-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(237,79,155,.13);color:#ff83bd}
+.group-chat-messages{display:flex;flex:1;flex-direction:column;gap:12px;min-height:280px;max-height:58vh;overflow-y:auto;padding:18px 2px}
+.group-chat-form{position:sticky;bottom:0;display:flex;gap:9px;padding-top:10px;background:#130b12}
+.group-chat-form input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#2a1927;color:#fff;padding:13px 14px;outline:none}
+.group-chat-form input:focus{border-color:#ed4f9b}
+.group-chat-form button{min-width:48px;display:flex;align-items:center;justify-content:center}
+.group-message-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.group-message-row.mine{align-self:flex-end;justify-content:flex-end}
+.group-message-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;overflow:hidden;background:#382337;display:flex;align-items:center;justify-content:center;color:#ff83bd;font-size:11px;font-weight:800}
+.group-message-avatar img{width:100%;height:100%;object-fit:cover}
+.group-message-bubble{padding:10px 12px;border-radius:15px 15px 15px 4px;background:#2a1927;color:#fff;min-width:75px;overflow-wrap:anywhere}
+.group-message-row.mine .group-message-bubble{border-radius:15px 15px 4px 15px;background:rgba(237,79,155,.2)}
+.group-message-author{font-size:10px;color:#ff83bd;font-weight:800;margin-bottom:4px}
+.group-message-bubble time{display:block;text-align:right;font-size:9px;color:#ad9baa;margin-top:6px}
+@media(max-width:640px){.group-chat-messages{max-height:calc(100dvh - 255px)}.group-chat-shell{min-height:calc(100dvh - 145px)}}
+
+.bg-white{
+    background: #ffffff !important;
+}
+</style>
 
 <script>
 (() => {
@@ -71,16 +182,18 @@
     const API = {
         csrf:'/csrf-token', login:'/login', register:'/register', verifyEmail:'/verify/email',
         verifyOtp:'/verify/otp/email', me:'/profile', logout:'/logout',
-        members:'/members', stories:'/fetch/stories', conversations:'/conversations',
+        members:'/members', stories:'/fetch/video/stories', imageStories:'/fetch/stories', conversations:'/conversations',
         messages:'/messages', newMessage:'/new/message', chatAccess:'/chat/access',
+        aiEvent:'/ai-engagement/event', aiReply:'/ai-engagement/reply',
+        aiPreferences:'/ai-engagement/preferences',
         viewProfile:'/view/user/profile/', requestProfilePermission:'/request/permission/to/view/profile',
         checkProfileAccess:'/check/if/can/view/profile', checkAffordability:'/check/affordability',
         payToViewProfile:'/pay/to/view/profile',
         wallet:'/wallet/history', gallery:'/my/gallery', uploadGallery:'/add/gallery',
-        groups:'/groups', joinGroup:'/join/group', vip:'/vip/packages',
+        groups:'/groups', joinGroup:'/join/group', groupMessages:'/group/chat/messages', sendGroupMessage:'/group/chat/send', payGroupEntrance:'/pay/for/group/entrance', vip:'/vip/packages',
         saveProfile:'/save/profile', saveBio:'/save/bio', saveGender:'/save/gender',
         saveInterested:'/save/interested_in', changePassword:'/change/password',
-        saveStory:'/save/story', deleteAccount:'/delete/my/account'
+        saveStory:'/save/story', likeStory:'/like/story', viewStory:'/view/story', deleteAccount:'/delete/my/account'
     };
 
     let csrfToken = '';
@@ -117,6 +230,42 @@
             }
         } catch (error) {
             console.warn('Unable to save user ID:', error);
+        }
+    }
+
+    // AI engagement events are sent in the background so they never delay
+    // login or page navigation. The backend decides whether an AI profile is
+    // eligible and enforces preferences, cooldowns and daily limits.
+    async function trackAIEvent(eventName, context = {}) {
+        const userId = currentUser?.id ?? currentUser?.user_id ?? getStoredUserId();
+        if (!userId) return null;
+
+        try {
+            return await request(API.aiEvent, {
+                method: 'POST',
+                body: {
+                    event: String(eventName).toLowerCase(),
+                    context
+                }
+            });
+        } catch (error) {
+            console.warn('AI engagement event failed:', error.message);
+            return null;
+        }
+    }
+
+    // Used when the signed-in member sends a message to an AI profile.
+    // The backend safely ignores recipients that are not configured AI profiles.
+    async function requestAIReply(aiProfileUserId) {
+        if (!currentUser?.id || !aiProfileUserId) return null;
+        try {
+            return await request(API.aiReply, {
+                method: 'POST',
+                body: { ai_profile_id: aiProfileUserId }
+            });
+        } catch (error) {
+            console.warn('AI reply request failed:', error.message);
+            return null;
         }
     }
 
@@ -214,19 +363,25 @@
         if (!button) return;
 
         if (loading) {
-            if (!button.dataset.originalText) {
-                button.dataset.originalText = button.innerHTML;
-            }
+            if (button.dataset.loading === 'true') return;
 
+            button.dataset.originalText = button.innerHTML;
+            button.dataset.wasDisabled = button.disabled ? 'true' : 'false';
+            button.dataset.loading = 'true';
             button.disabled = true;
-            button.textContent = text;
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = `<span class="opr-button-loading"><span class="opr-button-spinner" aria-hidden="true"></span><span>${escapeHTML(text)}</span></span>`;
         } else {
-            button.disabled = false;
+            if (button.dataset.loading !== 'true') return;
 
-            if (button.dataset.originalText) {
-                button.innerHTML = button.dataset.originalText;
-                delete button.dataset.originalText;
-            }
+            button.disabled = button.dataset.wasDisabled === 'true';
+            button.removeAttribute('aria-busy');
+            button.innerHTML = button.dataset.originalText || button.innerHTML;
+            delete button.dataset.originalText;
+            delete button.dataset.wasDisabled;
+            delete button.dataset.loading;
+
+            window.lucide?.createIcons?.();
         }
     }
 
@@ -623,9 +778,17 @@
         showAuthMessage('');
     }
 
+    function finishStartup() {
+        const splash = $('startupScreen');
+        if (!splash || splash.classList.contains('is-leaving')) return;
+        splash.classList.add('is-leaving');
+        window.setTimeout(() => splash.remove(), 300);
+    }
+
     function showApplication() {
         $('authScreen')?.classList.add('hidden');
         $('appShell')?.classList.remove('hidden');
+        finishStartup();
 
         updateUserUI();
         navigate('home');
@@ -635,6 +798,7 @@
     function showAuthentication() {
         $('appShell')?.classList.add('hidden');
         $('authScreen')?.classList.remove('hidden');
+        finishStartup();
 
         setAuthMode('login');
     }
@@ -654,7 +818,7 @@
 
         if ($('profileCard')) {
             $('profileCard').innerHTML=`<div class="flex items-center gap-4">
-                <div class="avatar w-20 h-20 overflow-hidden shrink-0">${avatarHTML(currentUser)}</div>
+                <div class="avatar w-20 h-20 overflow-hidden shrink-0"><span class="opr-presence-avatar w-full h-full">${avatarHTML(currentUser)}${presenceDotHTML(currentUser.last_seen || currentUser.lastSeen)}</span></div>
                 <div class="min-w-0"><h3 class="font-bold text-xl">${escapeHTML(name)}</h3>
                 <p class="text-muted text-sm">@${escapeHTML(currentUser.username||'')}</p>
                 <p class="text-muted text-sm">${escapeHTML(currentUser.email||'')}</p>
@@ -676,7 +840,7 @@
         if (apiBusy) return;
 
         const form = event.currentTarget;
-        const button = form.querySelector('button[type="submit"]');
+        const button = form.querySelector('button[type="submit"]') || form.querySelector('button');
 
         const identifier = formValue(form, 'email');
         const password = form.elements.password?.value || '';
@@ -717,6 +881,10 @@
 
             // Save the user ID immediately after successful login.
             setCurrentUser(user);
+
+            // Trigger one eligible AI engagement after a successful login.
+            // Do not await it; normal app startup should remain immediate.
+            trackAIEvent('login', { source: 'login' });
 
             showApplication();
             showToast(data.message || 'Welcome back!');
@@ -983,6 +1151,12 @@
 
         currentPage = page;
 
+        // Each visit to Discover can trigger an eligible AI member message.
+        // The service applies its cooldown and daily-limit rules server-side.
+        if (page === 'discover') {
+            trackAIEvent('members_page_view', { source: 'discover' });
+        }
+
         document.querySelectorAll('.page-view').forEach(section => {
             section.classList.add('hidden');
         });
@@ -1000,7 +1174,7 @@
 
         const loaders = {
             discover: loadMembers,
-            stories: loadStories,
+            stories: () => { loadImageStories(); loadStories(true); },
             inbox: loadConversations,
             wallet: loadWallet,
             profile: loadProfile,
@@ -1018,13 +1192,36 @@
     // MEMBERS
     // =========================================================
 
+    function hasRecentPresence(lastSeen) {
+        if (!lastSeen) return false;
+        // Laravel commonly returns "YYYY-MM-DD HH:mm:ss"; normalize it for browsers.
+        const normalized = typeof lastSeen === 'string'
+            ? lastSeen.trim().replace(' ', 'T')
+            : lastSeen;
+        const seen = new Date(normalized).getTime();
+        if (!Number.isFinite(seen)) return false;
+        const age = Date.now() - seen;
+        return age >= 0 && age < 7 * 24 * 60 * 60 * 1000;
+    }
+
+    function presenceDotHTML(lastSeen) {
+        const recent = hasRecentPresence(lastSeen);
+        return `<span class="opr-presence-dot${recent ? ' opr-presence-active' : ''}" title="${recent ? 'Active within the last 7 days' : 'Last seen more than 7 days ago or not provided'}" aria-label="${recent ? 'Active within the last 7 days' : 'Not recently active'}"></span>`;
+    }
+
+    function presenceNameDotHTML(lastSeen) {
+        const recent = hasRecentPresence(lastSeen);
+        return `<span class="opr-presence-name-dot${recent ? ' opr-presence-active' : ''}" title="${recent ? 'Active within the last 7 days' : 'Last seen more than 7 days ago or not provided'}" aria-label="${recent ? 'Active within the last 7 days' : 'Not recently active'}"></span>`;
+    }
+
     function renderMembers(members, container) {
         if(!container)return;
         if(!members.length){container.innerHTML='<p class="text-muted text-sm">No members found.</p>';return;}
         container.innerHTML=members.map(member=>{
             const id=member.id??member.user_id??member.username??'';
-            return `<button type="button" class="member-card glass rounded-2xl p-3 text-left" data-member-id="${escapeHTML(id)}" data-member-name="${escapeHTML(displayName(member))}" data-member-avatar="${escapeHTML(imageUrl(member))}">
-                <div class="w-full aspect-square rounded-xl overflow-hidden bg-panel2 flex items-center justify-center text-2xl font-bold">${avatarHTML(member)}</div>
+            const lastSeen = member.last_seen || member.lastSeen || '';
+            return `<button type="button" class="member-card glass rounded-2xl p-3 text-left" data-member-id="${escapeHTML(id)}" data-member-name="${escapeHTML(displayName(member))}" data-member-avatar="${escapeHTML(imageUrl(member))}" data-member-last-seen="${escapeHTML(lastSeen)}">
+                <div class="w-full aspect-square rounded-xl overflow-hidden bg-panel2 flex items-center justify-center text-2xl font-bold"><span class="opr-presence-avatar w-full h-full">${avatarHTML(member)}${presenceDotHTML(lastSeen)}</span></div>
                 <h3 class="font-bold mt-3 truncate">${escapeHTML(displayName(member))}</h3>
                 <p class="text-muted text-sm truncate">@${escapeHTML(member.username||'')}</p>
                 <span class="text-pink2 text-xs mt-2 inline-block">View profile · Message</span></button>`;
@@ -1083,51 +1280,279 @@
     // STORIES
     // =========================================================
 
-    async function loadStories() {
-        const container = $('storyList');
+    let storyVideoPage = 1;
+    let storyVideoHasMore = true;
+    let storyVideoLoading = false;
+    const viewedStoryIds = new Set();
+
+    function storyRowsFromResponse(response, key = 'stories') {
+        const candidates = [
+            response?.[key],
+            response?.data?.[key],
+            response?.data,
+            response?.[key]?.data
+        ];
+
+        for (const candidate of candidates) {
+            if (Array.isArray(candidate)) return candidate;
+            if (candidate && Array.isArray(candidate.data)) return candidate.data;
+            if (candidate && Array.isArray(candidate.items)) return candidate.items;
+        }
+        return [];
+    }
+
+    function storyUser(story) {
+        return story?.user || {
+            id: story?.user_id,
+            name: story?.name || story?.username || 'Member',
+            username: story?.username,
+            img_sm: story?.img_sm || story?.profile_photo || story?.avatar
+        };
+    }
+
+    function storyAvatar(user) {
+        const image = user?.img_sm || user?.avatar || user?.profile_image || user?.profile_photo_path || '';
+        const name = displayName(user);
+        return image
+            ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy">`
+            : `<span>${escapeHTML(name.charAt(0).toUpperCase())}</span>`;
+    }
+
+    function isStoryUnexpired(story) {
+        if (!story?.created_at) return true;
+        const created = new Date(story.created_at);
+        if (Number.isNaN(created.getTime())) return true;
+        const days = Math.max(0, Number(story.days ?? 1));
+        const expiresAt = created.getTime() + days * 86400000;
+        return expiresAt > Date.now();
+    }
+
+    function renderImageStoryCircles(stories) {
+        const container = $('imageStoryCircles');
+        if (!container) return;
+
+        const active = stories.filter(story =>
+            (story.photo_obj || story.image_url || story.media_url) && isStoryUnexpired(story)
+        );
+
+        const grouped = new Map();
+        active.forEach(story => {
+            const user = storyUser(story);
+            const key = String(story.user_id ?? user.id ?? user.username ?? 'unknown');
+            if (!grouped.has(key)) grouped.set(key, { user, stories: [] });
+            grouped.get(key).stories.push(story);
+        });
+
+        if (!grouped.size) {
+            container.innerHTML = '<p class="text-muted text-xs px-1">No active photo stories yet.</p>';
+            return;
+        }
+
+        container.innerHTML = [...grouped.entries()].map(([key, group]) => {
+            const first = group.stories[0];
+            const cover = first.photo_obj || first.image_url || first.media_url || '';
+            return `
+                <button type="button" class="image-story-circle" data-image-story-user="${escapeHTML(key)}">
+                    <span class="image-story-ring"><span class="image-story-avatar">
+                        ${cover
+                            ? `<img src="${escapeHTML(cover)}" alt="${escapeHTML(displayName(group.user))}" loading="lazy">`
+                            : storyAvatar(group.user)}
+                    </span></span>
+                    <span class="image-story-name">${escapeHTML(displayName(group.user))}</span>
+                </button>
+            `;
+        }).join('');
+
+        // Keep the selected user's story collection available for the click handler.
+        window.__opringImageStoryGroups = Object.fromEntries(grouped);
+    }
+
+    function openImageStoryGroup(key) {
+        const group = window.__opringImageStoryGroups?.[key];
+        if (!group) return;
+
+        const content = `
+            <div class="image-story-viewer">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="avatar w-11 h-11 overflow-hidden">${avatarHTML(group.user)}</div>
+                    <div><strong>${escapeHTML(displayName(group.user))}</strong><p class="text-muted text-xs">${group.stories.length} ${group.stories.length === 1 ? 'story' : 'stories'}</p></div>
+                </div>
+                <div class="image-story-viewer-list">
+                    ${group.stories.map(story => {
+                        const src = story.photo_obj || story.image_url || story.media_url || '';
+                        return `<figure class="image-story-viewer-item">
+                            <img src="${escapeHTML(src)}" alt="Story by ${escapeHTML(displayName(group.user))}" loading="lazy">
+                            ${story.text_obj ? `<figcaption>${escapeHTML(story.text_obj)}</figcaption>` : ''}
+                        </figure>`;
+                    }).join('')}
+                </div>
+            </div>`;
+        openOverlay('Stories', content);
+    }
+
+    function renderVideoStory(story) {
+        const user = storyUser(story);
+        const video = story.audio_obj || story.video_url || story.media_url || story.url || '';
+        const thumbnail = story.thumbnail || story.thumbnail_url || '';
+        const liked = Number(story.has_liked) === 1;
+        const views = Number(story.views ?? story.views_count ?? 0);
+        const likes = Number(story.likes ?? story.likes_count ?? 0);
+        const storyId = story.id ?? story.story_id ?? '';
+
+        return `
+            <article class="video-story-card glass" data-video-story="${escapeHTML(storyId)}">
+                <div class="video-story-heading">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="avatar w-11 h-11 overflow-hidden shrink-0">${avatarHTML(user)}</div>
+                        <div class="min-w-0">
+                            <p class="font-bold truncate">${escapeHTML(displayName(user))}</p>
+                            <p class="text-muted text-xs">${escapeHTML(story.created_at ? new Date(story.created_at).toLocaleDateString() : 'Video story')}</p>
+                        </div>
+                    </div>
+                    <span class="video-story-label"><i data-lucide="play-circle"></i> VIDEO</span>
+                </div>
+                <div class="video-story-media">
+                    <video
+                        src="${escapeHTML(video)}"
+                        ${thumbnail ? `poster="${escapeHTML(thumbnail)}"` : ''}
+                        controls
+                        playsinline
+                        preload="metadata"
+                        data-story-video="${escapeHTML(storyId)}"
+                    ></video>
+                </div>
+                ${story.text_obj ? `<p class="video-story-caption">${escapeHTML(story.text_obj)}</p>` : ''}
+                <div class="video-story-actions">
+                    <button type="button" class="video-story-like ${liked ? 'is-liked' : ''}" data-like-story="${escapeHTML(storyId)}" aria-pressed="${liked ? 'true' : 'false'}">
+                        <i data-lucide="heart"></i><span>${likes}</span><span class="sr-only">Like story</span>
+                    </button>
+                    <span class="video-story-views"><i data-lucide="eye"></i><span>${views.toLocaleString()}</span> views</span>
+                    <button type="button" class="video-story-share" data-share-story="${escapeHTML(video)}" aria-label="Share video story">
+                        <i data-lucide="share-2"></i>
+                    </button>
+                </div>
+            </article>
+        `;
+    }
+
+    async function loadImageStories() {
+        const container = $('imageStoryCircles');
         if (!container) return;
 
         try {
-            const data = await request(API.stories);
-            const stories = getArray(data, ['stories', 'results']);
+            const response = await request(API.imageStories);
+            const rows = storyRowsFromResponse(response);
+            renderImageStoryCircles(rows);
+        } catch (error) {
+            console.warn('Image stories:', error);
+            container.innerHTML = '<p class="text-muted text-xs px-1">Photo stories could not be loaded.</p>';
+        }
+    }
 
-            if (!stories.length) {
-                container.innerHTML = `
-                    <p class="text-muted text-sm">No stories available yet.</p>
-                `;
-                return;
+    async function loadStories(reset = true) {
+        const container = $('storyList');
+        if (!container || storyVideoLoading) return;
+
+        if (reset) {
+            storyVideoPage = 1;
+            storyVideoHasMore = true;
+            container.innerHTML = '<div class="loading">Loading video stories…</div>';
+        } else if (!storyVideoHasMore) {
+            return;
+        }
+
+        storyVideoLoading = true;
+        const loadMore = $('loadMoreVideoStories');
+        if (loadMore) {
+            loadMore.disabled = true;
+            loadMore.textContent = 'Loading…';
+        }
+
+        try {
+            const endpoint = API.stories + '?page=' + storyVideoPage;
+            const response = await request(endpoint);
+            const stories = storyRowsFromResponse(response);
+            const paginator = response?.stories || response?.data?.stories || response?.data || {};
+            const nextLink = response?.next_link ?? paginator?.next_page_url ?? null;
+
+            if (reset) container.innerHTML = '';
+
+            if (!stories.length && reset) {
+                container.innerHTML = '<div class="empty-stories"><i data-lucide="clapperboard"></i><p>No video stories available yet.</p><span>When people share videos, they will appear here.</span></div>';
+            } else if (stories.length) {
+                container.insertAdjacentHTML('beforeend', stories.map(renderVideoStory).join(''));
             }
 
-            container.innerHTML = stories.map(story => {
-                const media = story.media_url ||
-                    story.image_url ||
-                    story.video_url ||
-                    story.url ||
-                    '';
+            storyVideoHasMore = !!nextLink;
+            storyVideoPage += 1;
 
-                const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(media);
+            if (loadMore) {
+                loadMore.classList.toggle('hidden', !storyVideoHasMore);
+            }
 
-                return `
-                    <div class="glass rounded-2xl overflow-hidden">
-                        ${
-                            isVideo
-                                ? `<video src="${escapeHTML(media)}" controls class="w-full aspect-[3/4] object-cover"></video>`
-                                : `<img src="${escapeHTML(media)}" alt="Story" class="w-full aspect-[3/4] object-cover">`
-                        }
-
-                        <div class="p-3 text-sm">
-                            ${escapeHTML(displayName(story.user || story))}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
+            if (window.lucide) window.lucide.createIcons();
         } catch (error) {
-            console.error('Stories:', error);
+            console.error('Video stories:', error);
+            if (reset) {
+                container.innerHTML = `<p class="text-muted text-sm">${escapeHTML(error.message)}</p>`;
+            } else {
+                showToast(error.message || 'Unable to load more stories.');
+            }
+        } finally {
+            storyVideoLoading = false;
+            if (loadMore) {
+                loadMore.disabled = false;
+                loadMore.textContent = 'Load more videos';
+            }
+        }
+    }
 
-            container.innerHTML = `
-                <p class="text-muted">${escapeHTML(error.message)}</p>
-            `;
+    async function toggleVideoStoryLike(button) {
+        const storyId = button?.dataset.likeStory;
+        if (!storyId) return;
+
+        const count = button.querySelector('span');
+        const wasLiked = button.classList.contains('is-liked');
+        const oldCount = Number(count?.textContent || 0);
+        button.disabled = true;
+
+        try {
+            const result = await request(API.likeStory, {
+                method: 'POST',
+                body: { story_id: storyId, id: storyId }
+            });
+            const liked = result?.has_liked != null
+                ? Number(result.has_liked) === 1
+                : !wasLiked;
+            const nextCount = result?.likes ?? result?.likes_count ?? (oldCount + (liked ? 1 : -1));
+            button.classList.toggle('is-liked', liked);
+            button.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            if (count) count.textContent = Math.max(0, Number(nextCount)).toLocaleString();
+        } catch (error) {
+            showToast(error.message || 'Unable to update your like.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function recordVideoStoryView(video) {
+        const storyId = video?.dataset.storyVideo;
+        if (!storyId || viewedStoryIds.has(String(storyId))) return;
+        viewedStoryIds.add(String(storyId));
+
+        try {
+            const result = await request(API.viewStory, {
+                method: 'POST',
+                body: { story_id: storyId, id: storyId }
+            });
+            const card = video.closest('[data-video-story]');
+            const count = card?.querySelector('.video-story-views span');
+            if (count && (result?.views != null || result?.views_count != null)) {
+                count.textContent = Number(result.views ?? result.views_count).toLocaleString();
+            }
+        } catch (error) {
+            // Playback should continue even if the optional view-tracking route fails.
+            console.warn('Story view tracking:', error.message);
         }
     }
 
@@ -1135,85 +1560,107 @@
     // CONVERSATIONS
     // =========================================================
 
-    function renderConversations(conversations) {
-        const containers = [
-            $('conversationList'),
-            $('homeConversations')
-        ];
+    
+function renderConversations(conversations) {
+    const containers = [
+        $('conversationList'),
+        $('homeConversations')
+    ];
 
-        containers.forEach(container => {
-            if (!container) return;
+    const myId = String(
+        currentUser?.id ??
+        currentUser?.user_id ??
+        getStoredUserId() ??
+        ''
+    );
 
-            if (!conversations.length) {
-                container.innerHTML = `
-                    <p class="text-muted text-sm">No conversations yet.</p>
-                `;
-                return;
-            }
+    containers.forEach(container => {
+        if (!container) return;
 
-            container.innerHTML = conversations.map(item => {
-                const user = item.user || item.other_user || item;
-
-                const message = item.last_message ||
-                    item.message ||
-                    'Start a conversation';
-
-                const messageText = typeof message === 'object'
-                    ? message.message || ''
-                    : message;
-
-                return `
-                    <button type="button" class="glass rounded-2xl p-4 flex items-center gap-3 text-left w-full"
-                        data-chat-id="${escapeHTML(user.id ?? user.user_id ?? '')}"
-                        data-chat-name="${escapeHTML(displayName(user))}"
-                        data-chat-avatar="${escapeHTML(imageUrl(user))}">
-                        <div class="avatar w-12 h-12 overflow-hidden shrink-0">
-                            ${avatarHTML(user)}
-                        </div>
-
-                        <div class="min-w-0">
-                            <h3 class="font-bold truncate">
-                                ${escapeHTML(displayName(user))}
-                            </h3>
-
-                            <p class="text-muted text-sm truncate">
-                                ${escapeHTML(messageText)}
-                            </p>
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        });
-    }
-
-    async function loadConversations() {
-        try {
-            const data = await request(API.conversations);
-
-            const conversations = getArray(data, [
-                'conversations',
-                'chats'
-            ]);
-
-            renderConversations(conversations);
-
-        } catch (error) {
-            console.error('Conversations:', error);
-
-            const message = `
-                <p class="text-muted">${escapeHTML(error.message)}</p>
+        if (!conversations.length) {
+            container.innerHTML = `
+                <p class="text-muted text-sm">No conversations yet.</p>
             `;
+            return;
+        }
 
-            if ($('conversationList')) {
-                $('conversationList').innerHTML = message;
-            }
+        container.innerHTML = conversations.map(item => {
+            const chatHead = item.chat_head || {};
 
-            if ($('homeConversations')) {
-                $('homeConversations').innerHTML = message;
-            }
+            const senderId = String(item.user_id);
+            const receiverId = String(item.chatee_id);
+
+            // Show the other participant.
+            const user = myId === senderId
+                ? (chatHead.receiver || {})
+                : myId === receiverId
+                    ? (chatHead.sender || {})
+                    : {};
+
+            const otherId = myId === senderId
+                ? receiverId
+                : senderId;
+
+            const message = chatHead.message || 'Start a conversation';
+            const lastSeen = user.last_seen || user.lastSeen || chatHead.last_seen || item.last_seen || '';
+
+            return `
+                <button type="button"
+                    class="glass rounded-2xl p-4 flex items-center gap-3 text-left w-full"
+                    data-chat-id="${escapeHTML(otherId)}"
+                    data-chat-name="${escapeHTML(user.name || 'Unknown user')}"
+                    data-chat-avatar="${escapeHTML(user.img_sm || '')}"
+                    data-chat-last-seen="${escapeHTML(lastSeen)}">
+
+                    <div class="avatar w-12 h-12 overflow-hidden shrink-0">
+                        ${
+                            user.img_sm
+                                ? `<img src="${escapeHTML(user.img_sm)}" class="w-full h-full object-cover" alt="">`
+                                : avatarHTML(user)
+                        }
+                    </div>
+
+                    <div class="min-w-0">
+                        <h3 class="font-bold truncate">
+                            ${escapeHTML(user.name || 'Unknown user')}${presenceNameDotHTML(lastSeen)}
+                        </h3>
+
+                        <p class="text-muted text-sm truncate">
+                            ${escapeHTML(message)}
+                        </p>
+                    </div>
+                </button>
+            `;
+        }).join('');
+    });
+}
+    async function loadConversations() {
+    try {
+        const data = await request(API.conversations);
+        console.log('Conversations data:', data);
+        const conversations =
+            data?.conversations?.data ||
+            data?.conversations ||
+            [];
+
+        renderConversations(conversations);
+
+    } catch (error) {
+        console.error('Conversations:', error);
+
+        const message = `
+            <p class="text-muted">${escapeHTML(error.message)}</p>
+        `;
+
+        if ($('conversationList')) {
+            $('conversationList').innerHTML = message;
+        }
+
+        if ($('homeConversations')) {
+            $('homeConversations').innerHTML = message;
         }
     }
-
+}
     // =========================================================
     // WALLET
     // =========================================================
@@ -1231,8 +1678,20 @@
                 data.user?.balance ??
                 '—';
 
+            const reward_balance = payload.user.reward_coins ??
+                payload.wallet?.balance ??
+                payload.user?.balance ??
+                data.balance ??
+                data.wallet?.balance ??
+                data.user?.balance ??
+                '—';
+
             if ($('walletBalance')) {
-                $('walletBalance').textContent = balance;
+                $('walletBalance').textContent = `${balance}oc`;
+            }
+
+            if ($('withdrawBalance')) {
+                $('withdrawBalance').textContent = `${reward_balance}rc`;
             }
 
             const history = getArray(data, [
@@ -1368,29 +1827,214 @@
         const container = $('groupItems');
         if (!container) return;
 
+        container.innerHTML = '<div class="loading">Loading groups…</div>';
+
         try {
             const data = await request(API.groups);
-            const groups = getArray(data, ['groups']);
+            const groups = getArray(data, ['groups', 'items', 'results']);
 
             container.innerHTML = groups.length
-                ? groups.map(group => `
-                    <div class="glass rounded-2xl p-4">
-                        <h3 class="font-bold">
-                            ${escapeHTML(group.name || group.title || 'Group')}
-                        </h3>
+                ? groups.map(group => {
+                    const id = group.id ?? group.group_id ?? '';
+                    const access = Number(group.has_access ?? group.membership ?? group.access ?? 0);
+                    const approved = access === 1 || group.is_member === true || group.is_member === 1;
+                    const pending = access === 2 || group.membership_pending === true;
+                    const paid = !!(Number(group.is_paid) || Number(group.fee) > 0);
+                    const members = group.members_count ?? group.members ?? group.member_count ?? 0;
+                    const avatar = group.avatar || group.image || group.cover || '';
+                    const avatarHtml = avatar
+                        ? `<img src="${escapeHTML(avatar)}" alt="" class="w-full h-full object-cover">`
+                        : `<i data-lucide="users" class="w-6 h-6"></i>`;
 
-                        <p class="text-muted text-sm mt-1">${escapeHTML(group.description || '')}</p>
-                        <button class="outline-btn mt-3" data-join-group="${escapeHTML(group.id || group.group_id || '')}">Join group</button>
-                    </div>
-                `).join('')
-                : '<p class="text-muted text-sm">No groups available.</p>';
+                    let action = '';
+                    if (approved) {
+                        action = `<button type="button" class="primary-btn mt-4 w-full" data-open-group-chat="${escapeHTML(id)}" data-group-name="${escapeHTML(group.name || group.title || 'Group')}"><i data-lucide="messages-square"></i> Open group chat</button>`;
+                    } else if (pending) {
+                        action = `<button type="button" class="outline-btn mt-4 w-full" disabled><i data-lucide="clock"></i> Request pending</button>`;
+                    } else if (paid) {
+                        action = `<button type="button" class="primary-btn mt-4 w-full" data-pay-group="${escapeHTML(id)}"><i data-lucide="lock-keyhole"></i> Pay to join${group.fee ? ` · ${escapeHTML(group.fee)}` : ''}</button>`;
+                    } else {
+                        action = `<button type="button" class="outline-btn mt-4 w-full" data-join-group="${escapeHTML(id)}"><i data-lucide="user-plus"></i> Join group</button>`;
+                    }
 
+                    return `<article class="glass rounded-2xl p-4 group-card">
+                        <div class="flex items-start gap-3">
+                            <div class="group-avatar w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-panel2 flex items-center justify-center text-pink2">${avatarHtml}</div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold">${escapeHTML(group.name || group.title || 'Group')}</h3>${paid ? '<span class="group-tag"><i data-lucide="lock"></i> Paid</span>' : ''}</div>
+                                <p class="text-muted text-xs mt-1"><i data-lucide="users" class="inline w-3 h-3"></i> ${escapeHTML(members)} members</p>
+                            </div>
+                        </div>
+                        ${group.description ? `<p class="text-muted text-sm mt-3 leading-relaxed">${escapeHTML(group.description)}</p>` : ''}
+                        ${action}
+                    </article>`;
+                }).join('')
+                : '<div class="empty-stories"><i data-lucide="users"></i><p>No groups available yet</p><span>Check back later for communities to join.</span></div>';
+
+            window.lucide?.createIcons?.();
         } catch (error) {
             console.error('Groups:', error);
+            container.innerHTML = `<p class="text-muted text-sm">${escapeHTML(error.message)}</p><button class="outline-btn mt-3" type="button" id="retryGroups">Try again</button>`;
+            $('retryGroups')?.addEventListener('click', loadGroups);
+        }
+    }
 
-            container.innerHTML = `
-                <p class="text-muted">${escapeHTML(error.message)}</p>
-            `;
+    // =========================================================
+    // GROUP CHAT ROOMS
+    // Group chats use chats.room_id = group_id and receiver_id = 0.
+    // Private messages continue to use room_id = 0.
+    // =========================================================
+
+    let activeGroupChat = null;
+    let groupChatPoll = null;
+    let groupChatLoading = false;
+
+    function stopGroupChatPolling() {
+        if (groupChatPoll) {
+            clearInterval(groupChatPoll);
+            groupChatPoll = null;
+        }
+    }
+
+    async function openGroupChat(groupId, groupName = 'Group chat') {
+        if (!groupId) return showToast('This group has an invalid ID.');
+        stopGroupChatPolling();
+        activeGroupChat = null;
+
+        openOverlay(groupName, `
+            <div class="group-chat-shell">
+                <div class="group-chat-intro"><div class="group-chat-icon"><i data-lucide="users"></i></div><div><strong>${escapeHTML(groupName)}</strong><p class="text-muted text-xs">Messages are visible to approved group members.</p></div><button type="button" class="icon-btn ml-auto" id="refreshGroupChat" aria-label="Refresh messages"><i data-lucide="refresh-cw"></i></button></div>
+                <div id="groupChatMessages" class="group-chat-messages"><div class="loading">Loading group messages…</div></div>
+                <form id="groupChatForm" class="group-chat-form"><input name="message" maxlength="2000" autocomplete="off" placeholder="Message the group…" required><button type="submit" class="primary-btn" aria-label="Send message"><i data-lucide="send"></i></button></form>
+                <p class="text-muted text-xs mt-2">Be respectful. Group messages are shared with members.</p>
+            </div>`);
+
+        activeGroupChat = { id: String(groupId), name: groupName };
+        window.lucide?.createIcons?.();
+
+        $('groupChatForm')?.addEventListener('submit', sendGroupMessage);
+        $('refreshGroupChat')?.addEventListener('click', () => loadGroupMessages(false));
+
+        await loadGroupMessages(false);
+        groupChatPoll = setInterval(() => {
+            if (activeGroupChat && !$('pageOverlay')?.classList.contains('hidden')) {
+                loadGroupMessages(true);
+            } else {
+                stopGroupChatPolling();
+            }
+        }, 3000);
+    }
+
+    async function loadGroupMessages(silent = false) {
+        if (!activeGroupChat || groupChatLoading) return;
+        const groupId = activeGroupChat.id;
+        const box = $('groupChatMessages');
+        if (!box) return;
+        groupChatLoading = true;
+
+        const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+        try {
+            const result = await request(API.groupMessages, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            if (!activeGroupChat || activeGroupChat.id !== groupId || !$('groupChatMessages')) return;
+
+            const payload = normalizePayload(result) || {};
+            const messages = getArray(payload, ['messages', 'chats', 'results']);
+            const currentId = currentUser?.id ?? getStoredUserId();
+
+            box.innerHTML = messages.length ? messages.map(message => {
+                const mine = String(message.sender_id ?? message.user_id ?? '') === String(currentId);
+                const sender = message.sender || message.user || {};
+                const senderName = message.sender_name || sender.name || sender.username || (mine ? 'You' : 'Member');
+                const avatar = message.sender_avatar || sender.avatar_url || sender.avatar || '';
+                const content = message.message || message.content || '';
+                const time = message.created_at || message.date || '';
+                return `<div class="group-message-row ${mine ? 'mine' : ''}">
+                    ${!mine ? `<div class="group-message-avatar">${avatar ? `<img src="${escapeHTML(avatar)}" alt="">` : escapeHTML(String(senderName).charAt(0).toUpperCase())}</div>` : ''}
+                    <div class="group-message-bubble"><p class="group-message-author">${escapeHTML(mine ? 'You' : senderName)}</p><p class="whitespace-pre-wrap break-words">${escapeHTML(content)}</p><time>${escapeHTML(time)}</time></div>
+                </div>`;
+            }).join('') : '<div class="empty-stories"><i data-lucide="messages-square"></i><p>No messages yet</p><span>Start the conversation with your group.</span></div>';
+
+            if (wasNearBottom || !silent) box.scrollTop = box.scrollHeight;
+            window.lucide?.createIcons?.();
+        } catch (error) {
+            if (!silent && $('groupChatMessages')) {
+                box.innerHTML = `<p class="text-muted text-sm text-center py-6">${escapeHTML(error.message)}</p>`;
+            }
+            if (/permission|member|access|approved/i.test(error.message)) {
+                stopGroupChatPolling();
+                showToast('Only approved group members can access this chat.');
+                loadGroups();
+            }
+        } finally {
+            groupChatLoading = false;
+        }
+    }
+
+    async function sendGroupMessage(event) {
+        event.preventDefault();
+        if (!activeGroupChat) return;
+        const form = event.currentTarget;
+        const message = form.elements.message.value.trim();
+        if (!message) return;
+
+        const button = form.querySelector('button[type="submit"]');
+        setButtonLoading(button, true, 'Sending…');
+        try {
+            await request(API.sendGroupMessage, {
+                method: 'POST',
+                body: { group_id: activeGroupChat.id, message }
+            });
+            form.reset();
+            await loadGroupMessages(false);
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function joinGroup(groupId, button) {
+        if (!groupId) return;
+        setButtonLoading(button, true, 'Joining…');
+        try {
+            const result = await request(API.joinGroup, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            const payload = normalizePayload(result) || {};
+            showToast(result.message || payload.message || 'Your group request has been submitted.');
+            await loadGroups();
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
+        }
+    }
+
+    async function payToJoinGroup(groupId, button) {
+        if (!groupId) return;
+        if (!window.confirm('Continue to the group entrance payment?')) return;
+        setButtonLoading(button, true, 'Please wait…');
+        try {
+            const result = await request(API.payGroupEntrance, {
+                method: 'POST',
+                body: { group_id: groupId }
+            });
+            const payload = normalizePayload(result) || {};
+            const redirect = result.payment_url || result.checkout_url || result.url || payload.payment_url || payload.checkout_url || payload.url;
+            if (redirect) {
+                window.location.href = redirect;
+                return;
+            }
+            showToast(result.message || payload.message || 'Payment request processed.');
+            await loadGroups();
+        } catch (error) {
+            showToast(error.message);
+        } finally {
+            setButtonLoading(button, false);
         }
     }
 
@@ -1465,7 +2109,7 @@
             });
 
             showToast(data.message || 'Story uploaded successfully.');
-            await loadStories();
+            await Promise.all([loadImageStories(), loadStories(true)]);
 
         } catch (error) {
             console.error('Story upload:', error);
@@ -1481,7 +2125,7 @@
     const trialUsed=()=>{try{return Number(localStorage.getItem(trialKey())||0)}catch{return 0}};
     const setTrialUsed=n=>{try{localStorage.setItem(trialKey(),String(n))}catch{}};
 
-    async function openMember(id, name, avatar) {
+    async function openMember(id, name, avatar, lastSeen = '') {
         if (!id) return showToast('This member has no valid account ID.');
 
         const visitorId = currentUser?.id ?? getStoredUserId();
@@ -1503,15 +2147,16 @@
 
             $('overlayContent').innerHTML = `
                 <div class="text-center py-7">
-                    <div class="avatar w-24 h-24 mx-auto overflow-hidden">
+                    <div class="avatar w-24 h-24 mx-auto overflow-hidden"><span class="opr-presence-avatar w-full h-full">
                         ${avatar ? `<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover" alt="">` : escapeHTML((name || 'M').charAt(0).toUpperCase())}
-                    </div>
-                    <h3 class="font-bold text-xl mt-4">${escapeHTML(name || 'Member')}</h3>
+                        ${presenceDotHTML(lastSeen)}
+                    </span></div>
+                    <h3 class="font-bold text-xl mt-4">${escapeHTML(name || 'Member')}${presenceNameDotHTML(lastSeen)}</h3>
                     <p class="text-muted text-sm mt-2">This member's full profile is locked.</p>
                     <div class="glass rounded-2xl p-4 mt-5 text-left">
                         <div class="flex items-center gap-2 font-semibold"><i data-lucide="lock-keyhole"></i> Pay to view profile</div>
                         <p class="text-muted text-sm mt-2">Unlock the complete profile with a one-time payment. If you have already paid, your access will be restored automatically.</p>
-                        ${amountLabel}
+                        ${amountLabel}oc
                         <button type="button" class="primary-btn w-full mt-5" id="payToUnlockProfile">
                             <i data-lucide="unlock"></i> ${amount !== null && amount !== '' ? 'Pay and view profile' : 'Unlock profile'}
                         </button>
@@ -1522,7 +2167,7 @@
 
             window.lucide?.createIcons?.();
 
-            $('memberMessageLocked')?.addEventListener('click', () => openChatRoom(id, name, avatar, false));
+            $('memberMessageLocked')?.addEventListener('click', () => openChatRoom(id, name, avatar, false, lastSeen));
             $('payToUnlockProfile')?.addEventListener('click', async event => {
                 const button = event.currentTarget;
                 setButtonLoading(button, true, 'Processing payment…');
@@ -1592,7 +2237,7 @@
                         <p class="text-muted text-sm mt-2">${escapeHTML(error.message)}</p>
                         <button type="button" class="primary-btn mt-4" id="retryMemberProfile">Try again</button>
                     </div>`;
-                $('retryMemberProfile')?.addEventListener('click', () => openMember(id, name, avatar));
+                $('retryMemberProfile')?.addEventListener('click', () => openMember(id, name, avatar, lastSeen));
                 return;
             }
 
@@ -1633,7 +2278,7 @@
             <button type="button" class="primary-btn" id="memberMessageBtn"><i data-lucide="message-circle"></i> Message</button>
             <button type="button" class="outline-btn" id="memberRefreshProfile"><i data-lucide="refresh-cw"></i> Refresh</button>`;
         $('overlayContent').appendChild(footer);
-        $('memberMessageBtn')?.addEventListener('click', () => openChatRoom(id, name, avatar, false));
+        $('memberMessageBtn')?.addEventListener('click', () => openChatRoom(id, name, avatar, false, lastSeen));
         $('memberRefreshProfile')?.addEventListener('click', () => openMember(id, name, avatar));
         window.lucide?.createIcons?.();
     }
@@ -1647,27 +2292,41 @@
 
         return `
             <div class="text-center py-5">
-                <div class="avatar w-24 h-24 mx-auto overflow-hidden">${avatarHTML(u)}</div>
-                <h3 class="font-bold text-xl mt-3">${escapeHTML(displayName(u))}</h3>
+                <div class="avatar w-24 h-24 mx-auto overflow-hidden"><span class="opr-presence-avatar w-full h-full">${avatarHTML(u)}${presenceDotHTML(u.last_seen || u.lastSeen)}</span></div>
+                <h3 class="font-bold text-xl mt-3">${escapeHTML(displayName(u))}${presenceNameDotHTML(u.last_seen || u.lastSeen)}</h3>
                 <p class="text-muted">@${escapeHTML(u.username || '')}</p>
                 ${u.bio || u.about ? `<p class="text-sm mt-4 whitespace-pre-wrap">${escapeHTML(u.bio || u.about)}</p>` : ''}
                 ${fields.length ? `<div class="grid grid-cols-2 gap-2 mt-5 text-left">${fields.map(([label, value]) => `<div class="glass rounded-xl p-3"><p class="text-muted text-xs">${label}</p><p class="font-semibold text-sm mt-1">${escapeHTML(value)}</p></div>`).join('')}</div>` : ''}
             </div>`;
     }
 
-    async function openChatRoom(id,name,avatar,isPrivate=false){
+    async function openChatRoom(id,name,avatar,isPrivate=false,lastSeen=''){
         activeChat={id,name,avatar};activeChatPrivate=!!isPrivate;
-        openOverlay(name||'Conversation',`<div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
-            <div class="avatar w-11 h-11 overflow-hidden">${avatar?`<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover">`:escapeHTML((name||'M').charAt(0))}</div>
-            <div><strong>${escapeHTML(name||'Member')}</strong><p class="text-xs text-muted" id="trialCounter"></p></div></div>
-            <div id="chatMessages" class="space-y-3 min-h-48 max-h-[55vh] overflow-y-auto"><div class="loading">Loading messages…</div></div>
-            <form id="directMessageForm" class="mt-4 flex gap-2"><input name="message" class="flex-1 rounded-xl bg-panel2 border border-white/10 px-3 py-3 text-white" placeholder="Write a message…" maxlength="2000" required><button class="primary-btn" type="submit">Send</button></form>`);
+        openOverlay(name||'Conversation',`<div class="opr-chat-layout">
+            <div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
+                <div class="avatar w-11 h-11 overflow-hidden">${avatar?`<img src="${escapeHTML(avatar)}" class="w-full h-full object-cover">`:escapeHTML((name||'M').charAt(0))}</div>
+                <div><strong>${escapeHTML(name||'Member')}${presenceNameDotHTML(lastSeen)}</strong><p class="text-xs text-muted" id="trialCounter"></p></div>
+            </div>
+            <div id="chatMessages" class="opr-chat-messages space-y-3"><div class="loading">Loading messages…</div></div>
+            <form id="directMessageForm" class="opr-chat-composer"><input name="message" class="flex-1 rounded-xl bg-panel2 border border-white/10 px-3 py-3 text-white" placeholder="Write a message…" maxlength="2000" autocomplete="off" required><button class="primary-btn" type="submit">Send</button></form>
+        </div>`);
+        $('pageOverlay')?.classList.add('opr-chat-open');
+        $('overlayContent')?.classList.add('opr-chat-content');
         updateTrialCounter();
         try{const access=await request(API.chatAccess,{method:'POST',body:{receiver_id:id,user_id:currentUser?.id}});const v=normalizePayload(access);if(v.allowed===false||v.can_chat===false||v.access===false)activeChatPrivate=true;}catch{activeChatPrivate=true}
         updateTrialCounter();
         try{
-            const data=await request(API.messages,{method:'POST',body:{'user-web':true,receiver_id:id}});
-            const messages=getArray(data,['messages','chats','results']);
+            const data = await request(API.messages, {
+                method: 'POST',
+                body: {
+                    receiver_id: id
+                }
+            });
+
+            console.log('DIRECT CHAT RESPONSE:', data);
+
+            const messages = getArray(data, ['messages', 'chats', 'results']);
+
             $('chatMessages').innerHTML=messages.length?messages.map(m=>`<div class="rounded-xl p-3 ${String(m.sender_id??m.user_id)===String(currentUser?.id)?'bg-pink/20 ml-8':'bg-panel2 mr-8'}"><p class="text-sm whitespace-pre-wrap">${escapeHTML(m.message||m.content||'')}</p><p class="text-[10px] text-muted mt-1">${escapeHTML(m.created_at||'')}</p></div>`).join(''):'<p class="text-muted text-sm text-center py-8">Say hello and start the conversation.</p>';
         }catch(e){$('chatMessages').innerHTML=`<p class="text-muted text-sm">${escapeHTML(e.message)}</p>`}
         $('directMessageForm').addEventListener('submit',sendDirectMessage);
@@ -1792,21 +2451,26 @@
     // =========================================================
 
     function openOverlay(title, content) {
+        stopGroupChatPolling();
+        activeGroupChat = null;
         if (!$('pageOverlay')) return;
 
-        if ($('overlayTitle')) {
-            $('overlayTitle').textContent = title;
-        }
+        $('pageOverlay').classList.remove('opr-chat-open');
+        $('overlayContent')?.classList.remove('opr-chat-content');
 
-        if ($('overlayContent')) {
-            $('overlayContent').innerHTML = content;
-        }
+        if ($('overlayTitle')) $('overlayTitle').textContent = title;
+        if ($('overlayContent')) $('overlayContent').innerHTML = content;
 
         $('pageOverlay').classList.remove('hidden');
+        window.lucide?.createIcons?.();
     }
 
     function closeOverlay() {
+        stopGroupChatPolling();
+        activeGroupChat = null;
         $('pageOverlay')?.classList.add('hidden');
+        $('pageOverlay')?.classList.remove('opr-chat-open');
+        $('overlayContent')?.classList.remove('opr-chat-content');
     }
 
     // =========================================================
@@ -1867,6 +2531,12 @@
             event.target.value = '';
         });
 
+        // Video stories: pagination and view tracking.
+        $('loadMoreVideoStories')?.addEventListener('click', () => loadStories(false));
+        $('storyList')?.addEventListener('play', event => {
+            if (event.target.matches('video[data-story-video]')) recordVideoStoryView(event.target);
+        }, true);
+
         // Wallet
         $('refreshWallet')?.addEventListener('click', loadWallet);
 
@@ -1892,9 +2562,20 @@
             if(button.dataset.open==='withdrawPage')openWalletAction('withdraw');
         }));
         document.addEventListener('click',event=>{
-            const member=event.target.closest('[data-member-id]');if(member){openMember(member.dataset.memberId,member.dataset.memberName,member.dataset.memberAvatar);return;}
-            const chat=event.target.closest('[data-chat-id]');if(chat)openChatRoom(chat.dataset.chatId,chat.dataset.chatName,chat.dataset.chatAvatar);
-            const join=event.target.closest('[data-join-group]');if(join)request(API.joinGroup,{method:'POST',body:{group_id:join.dataset.joinGroup}}).then(r=>showToast(r.message||'Join request sent.')).catch(e=>showToast(e.message));
+            const imageStory=event.target.closest('[data-image-story-user]');if(imageStory){openImageStoryGroup(imageStory.dataset.imageStoryUser);return;}
+            const likeStory=event.target.closest('[data-like-story]');if(likeStory){toggleVideoStoryLike(likeStory);return;}
+            const shareStory=event.target.closest('[data-share-story]');if(shareStory){
+                const url=shareStory.dataset.shareStory;
+                if(navigator.share){navigator.share({title:'Opringo video story',url}).catch(()=>{});}
+                else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(()=>showToast('Video link copied.')).catch(()=>showToast('Unable to copy video link.'));}
+                else showToast('Sharing is not available on this browser.');
+                return;
+            }
+            const member=event.target.closest('[data-member-id]');if(member){openMember(member.dataset.memberId,member.dataset.memberName,member.dataset.memberAvatar,member.dataset.memberLastSeen);return;}
+            const chat=event.target.closest('[data-chat-id]');if(chat)openChatRoom(chat.dataset.chatId,chat.dataset.chatName,chat.dataset.chatAvatar,false,chat.dataset.chatLastSeen||'');
+            const openGroup=event.target.closest('[data-open-group-chat]');if(openGroup){openGroupChat(openGroup.dataset.openGroupChat,openGroup.dataset.groupName||'Group chat');return;}
+            const join=event.target.closest('[data-join-group]');if(join){joinGroup(join.dataset.joinGroup,join);return;}
+            const payGroup=event.target.closest('[data-pay-group]');if(payGroup){payToJoinGroup(payGroup.dataset.payGroup,payGroup);return;}
             const vip=event.target.closest('[data-activate-vip]');if(vip)request('/activate/vip/package',{method:'POST',body:{vip_id:vip.dataset.activateVip,package_id:vip.dataset.activateVip}}).then(r=>showToast(r.message||'VIP activation submitted.')).catch(e=>showToast(e.message));
             const photo=event.target.closest('[data-delete-gallery]');if(photo&&confirm('Delete this gallery photo?'))request('/delete/gallery',{method:'POST',body:{gallery_id:photo.dataset.deleteGallery,id:photo.dataset.deleteGallery}}).then(r=>{showToast(r.message||'Photo deleted.');loadGallery()}).catch(e=>showToast(e.message));
         });
@@ -1934,15 +2615,21 @@
         navigate,
         loadMembers,
         loadStories,
+        loadImageStories,
         loadConversations,
         loadWallet,
         loadProfile,
         loadGallery,
         loadGroups,
+        openGroupChat,
+        loadGroupMessages,
+        sendGroupMessage,
         loadVIP,
         openMember,
         openChatRoom,
         sendDirectMessage,
+        trackAIEvent,
+        requestAIReply,
         logout,
         openOverlay,
         closeOverlay,
@@ -1960,4 +2647,62 @@
 
 })();
 </script>
+
+<style>
+/* Chat-only layout: keep the composer at the bottom without changing other overlays. */
+#pageOverlay.opr-chat-open:not(.hidden){
+    display:flex !important;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    max-height:100dvh;
+    overflow:hidden;
+}
+#pageOverlay.opr-chat-open .overlay-head{
+    flex:0 0 auto;
+}
+#overlayContent.opr-chat-content{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    height:0;
+    overflow:hidden;
+    padding-bottom:env(safe-area-inset-bottom);
+}
+.opr-chat-layout{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    height:100%;
+    overflow:hidden;
+}
+.opr-chat-layout > .flex.items-center{
+    flex:0 0 auto;
+}
+.opr-chat-messages{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:4px 2px 14px;
+}
+.opr-chat-composer{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex:0 0 auto;
+    align-items:center;
+    gap:8px;
+    padding:10px 0 max(10px,env(safe-area-inset-bottom));
+    margin-top:0;
+    background:#130b12;
+    border-top:1px solid rgba(255,255,255,.08);
+}
+.opr-chat-composer input{min-width:0;width:100%}
+.opr-chat-composer button{flex:0 0 auto}
+</style>
+
 </body></html>
